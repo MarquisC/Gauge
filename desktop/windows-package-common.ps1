@@ -25,7 +25,7 @@ function Remove-DesktopOwnedDirectory {
     $resolved = (Resolve-Path -LiteralPath $absolute).Path.TrimEnd('\')
     if ($resolved -ne $absolute -or !$absolute -or !$([IO.Path]::GetFileName($absolute)) -or
         (Get-Item -LiteralPath $absolute).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint) -or !(Get-DesktopInstallRecord $absolute)) {
-        throw "Refusing to remove an unrecognized Gauge Desktop directory: $absolute"
+        throw "Refusing to remove an unrecognized Gauge directory: $absolute"
     }
     Remove-Item -LiteralPath $absolute -Recurse -Force
 }

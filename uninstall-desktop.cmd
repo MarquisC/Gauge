@@ -16,7 +16,7 @@ goto finish
 call npm run desktop:uninstall -- %*
 goto finish
 :no_node
-echo Node.js is required for this command. You can also uninstall Gauge Desktop from Windows Installed Apps.
+echo Node.js is required for this command. You can also uninstall Gauge from Windows Installed Apps.
 popd
 pause
 exit /b 1

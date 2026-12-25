@@ -30,6 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run test:windows
       - run: npm run desktop:package
 
   macos-experimental:
@@ -43,4 +44,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run desktop:test
+      - run: npm run desktop:test:mac
       - run: npm run desktop:package

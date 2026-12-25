@@ -22,6 +22,8 @@ curl.exe -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/
 curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/install-gauge.sh | bash
 ```
 
+Both installers open **Gauge** automatically. Reopen it from the Windows Start menu or `~/Applications/Gauge.app` on macOS. No desktop shortcut is required or created.
+
 ## Uninstall
 
 **Windows**

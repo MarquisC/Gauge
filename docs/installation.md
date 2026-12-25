@@ -4,7 +4,7 @@ The quick-start commands in the [README](../README.md) download the current Gaug
 
 ## Windows
 
-Windows 11 x64 is the verified platform. The installer uses the inbox .NET Framework compiler and Windows metadata, then installs Gauge Desktop into `%LOCALAPPDATA%\Programs\Gauge Desktop`. It creates Desktop and Start menu shortcuts, registers the standalone uninstaller with Windows Installed Apps, and opens Gauge. Administrator rights are unnecessary.
+Windows 11 x64 is the verified platform. The installer packages the Electron app with its prebuilt Windows API binding, then installs Gauge into `%LOCALAPPDATA%\Programs\Gauge Desktop`. It adds Gauge to the Start menu, registers Gauge with Windows Installed Apps, and opens it automatically. No desktop shortcut is created; a shortcut failure does not prevent the app from opening. The existing installation directory is retained for compatibility with upgrades. Administrator rights are unnecessary.
 
 For a local source checkout with Node.js 22.12 or later, double-click `install-desktop.cmd` or run:
 
@@ -15,7 +15,7 @@ npm run desktop:install
 
 ## macOS (experimental)
 
-The macOS script packages the shared desktop skin and the System Information Bluetooth adapter and installs an ad-hoc-signed `~/Applications/Gauge Desktop.app`. Mac installation and live Bluetooth behavior still need verification on actual Mac hardware. Battery availability varies by device and macOS version.
+The macOS script packages the shared desktop skin and the System Information Bluetooth adapter and installs an ad-hoc-signed `~/Applications/Gauge.app` and opens Gauge automatically. Existing default `Gauge Desktop.app` installs are replaced with `Gauge.app`, preserving preferences. No desktop shortcut is created. Hardware coverage remains experimental. Battery availability varies by device and macOS version.
 
 From a checkout, use `bash install-desktop.sh` or the npm commands above. Intel and Apple Silicon are targeted.
 

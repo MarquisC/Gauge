@@ -3,10 +3,12 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { execFileSync, spawnSync } from 'node:child_process'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import { normalizeRepository, publicRepository } from './sprite-request.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
-export const appName = 'Gauge Desktop'
+const require = createRequire(import.meta.url)
+export const appName = 'Gauge'
 export const productId = 'com.transductive.gauge.desktop'
 const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 export const version = manifest.version
@@ -33,7 +35,7 @@ function macIcon(stage) {
 }
 
 export async function packageDesktop() {
-  if (!['win32', 'darwin'].includes(process.platform)) throw new Error('Gauge Desktop packages Windows and macOS builds.')
+  if (!['win32', 'darwin'].includes(process.platform)) throw new Error('Gauge packages Windows and macOS builds.')
   if (process.platform === 'win32' && process.arch !== 'x64') throw new Error('The Windows Bluetooth adapter currently targets x64.')
   run(process.execPath, [join(here, 'build.mjs')])
   const build = join(root, 'build')
@@ -50,8 +52,12 @@ export async function packageDesktop() {
     mkdirSync(join(stage, 'art'))
     for (const file of ['DeviceSprites.png', 'GaugeIcon.png']) cpSync(join(root, 'art', file), join(stage, 'art', file))
     if (process.platform === 'win32') {
-      mkdirSync(join(stage, 'build'))
-      cpSync(join(build, 'Gauge.Bluetooth.exe'), join(stage, 'build', 'Gauge.Bluetooth.exe'))
+      cpSync(join(here, 'adapters', 'windows'), join(stage, 'desktop', 'adapters', 'windows'), { recursive: true })
+      // Only ship the selected runtime binding, not build tools or other platforms.
+      const binary = `@koromix/koffi-win32-${process.arch}`
+      mkdirSync(join(stage, 'node_modules', '@koromix'), { recursive: true })
+      cpSync(dirname(require.resolve('koffi')), join(stage, 'node_modules', 'koffi'), { recursive: true })
+      cpSync(dirname(require.resolve(`${binary}/package.json`)), join(stage, 'node_modules', binary), { recursive: true })
     }
     const repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL) ?? publicRepository
     writeFileSync(join(stage, 'repository.json'), JSON.stringify({ url: repository }))
@@ -60,7 +66,8 @@ export async function packageDesktop() {
       try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch {}
     }
     writeFileSync(join(stage, 'gauge-install.json'), JSON.stringify({ product: productId, version, revision: /^[a-f0-9]{40}$/i.test(revision ?? '') ? revision.toLowerCase() : null }))
-    writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'gauge-desktop', productName: appName, version, main: 'desktop/main.mjs', author: 'Transductive', license: 'MIT' }, null, 2))
+    writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'gauge', productName: appName, version, main: 'desktop/main.mjs', author: 'Transductive', license: 'MIT',
+      ...(process.platform === 'win32' ? { dependencies: { koffi: manifest.dependencies.koffi } } : {}) }, null, 2))
     cpSync(join(root, 'LICENSE'), join(stage, 'LICENSE'))
     const icon = process.platform === 'win32' ? join(build, 'Gauge.ico') : macIcon(temporary)
     const packages = await packager({ dir: stage, out: join(build, 'desktop-packages'), name: appName, executableName: appName,

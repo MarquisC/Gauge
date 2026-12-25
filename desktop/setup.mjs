@@ -22,7 +22,7 @@ for (let index = 0; index < args.length; index++) {
   else throw new Error(`Unknown installer option: ${argument}`)
 }
 if (!['install', 'uninstall'].includes(command)) throw new Error('Usage: node desktop/setup.mjs install|uninstall')
-if (!['win32', 'darwin'].includes(process.platform)) throw new Error('Gauge Desktop supports Windows and macOS.')
+if (!['win32', 'darwin'].includes(process.platform)) throw new Error('Gauge supports Windows and macOS.')
 
 function run(file, arguments_) {
   const result = spawnSync(file, arguments_, { stdio: 'inherit' })
@@ -58,10 +58,10 @@ function removeMacBundle(bundle) {
 }
 
 async function stopMac(bundle) {
-  const executable = join(bundle, 'Contents', 'MacOS', 'Gauge Desktop')
+  const executables = ['Gauge', 'Gauge Desktop'].map(name => join(bundle, 'Contents', 'MacOS', name))
   const { stdout } = await execute('/bin/ps', ['-axo', 'pid=,command='])
   const matching = stdout.split('\n').map(line => line.trim().match(/^(\d+)\s+(.+)$/)).filter(Boolean)
-    .filter(([, , commandLine]) => commandLine === executable || commandLine.startsWith(`${executable} `))
+    .filter(([, , commandLine]) => executables.some(executable => commandLine === executable || commandLine.startsWith(`${executable} `)))
     .map(([, pid]) => Number(pid))
   for (const pid of matching) { try { process.kill(pid, 'SIGTERM') } catch (error) { if (error.code !== 'ESRCH') throw error } }
   for (let attempt = 0; matching.length && attempt < 100; attempt++) {
@@ -70,33 +70,43 @@ async function stopMac(bundle) {
     }
     if (matching.length) await new Promise(resolve => setTimeout(resolve, 100))
   }
-  if (matching.length) throw new Error('Close Gauge Desktop before continuing.')
+  if (matching.length) throw new Error('Close Gauge before continuing.')
 }
 
 async function macSetup(bundle) {
-  const target = options.directory ?? join(homedir(), 'Applications', 'Gauge Desktop.app')
+  const legacy = join(homedir(), 'Applications', 'Gauge Desktop.app')
+  // Older in-app updaters explicitly pass the previous default bundle path.
+  const useDefault = !options.directory || options.directory === legacy
+  const target = useDefault ? join(homedir(), 'Applications', 'Gauge.app') : options.directory
+  const migrateLegacy = useDefault && Boolean(macRecord(legacy))
   if (!target.endsWith('.app')) throw new Error('Choose an application bundle path ending in .app.')
   if (command === 'uninstall') {
-    if (!existsSync(target)) { console.log('Gauge Desktop is already uninstalled.'); return }
-    if (!macRecord(target)) throw new Error(`No recognized Gauge Desktop installation at ${target}`)
-    await stopMac(target)
-    removeMacBundle(target)
-    console.log('Gauge Desktop uninstalled. Your desktop preferences are retained.')
+    const targets = [...new Set([target, ...(migrateLegacy ? [legacy] : [])])].filter(existsSync)
+    if (!targets.length) { console.log('Gauge is already uninstalled.'); return }
+    for (const path of targets) {
+      if (!macRecord(path) || lstatSync(path).isSymbolicLink()) throw new Error(`No recognized Gauge installation at ${path}`)
+    }
+    for (const path of targets) { await stopMac(path); removeMacBundle(path) }
+    console.log('Gauge uninstalled. Your desktop preferences are retained.')
     return
   }
-  if (existsSync(target) && !macRecord(target)) throw new Error(`The installation destination is already occupied: ${target}`)
+  if (existsSync(target) && (lstatSync(target).isSymbolicLink() || !macRecord(target))) throw new Error(`The installation destination is already occupied: ${target}`)
+  if (migrateLegacy && lstatSync(legacy).isSymbolicLink()) throw new Error(`Refusing to migrate a linked application: ${legacy}`)
   if (!macRecord(bundle) || resolve(bundle) === resolve(target)) throw new Error('The macOS package is incomplete or overlaps the installation path.')
+  if (!existsSync(join(bundle, 'Contents', 'MacOS', 'Gauge'))) throw new Error('The macOS package is missing the Gauge executable.')
   mkdirSync(dirname(target), { recursive: true })
   const stage = `${target}.stage-${randomUUID()}`, backup = `${target}.previous-${randomUUID()}`
   try {
     run('/usr/bin/ditto', [bundle, stage])
-    if (!macRecord(stage)) throw new Error('Could not stage the Gauge Desktop application.')
+    if (!macRecord(stage)) throw new Error('Could not stage the Gauge application.')
     await stopMac(target)
+    if (migrateLegacy) await stopMac(legacy)
     if (existsSync(target)) renameSync(target, backup)
     try { renameSync(stage, target) }
     catch (error) { if (existsSync(backup) && !existsSync(target)) renameSync(backup, target); throw error }
     if (existsSync(backup)) removeMacBundle(backup)
-    console.log(`Gauge Desktop installed to ${target}`)
+    if (migrateLegacy) removeMacBundle(legacy)
+    console.log(`Gauge installed to ${target}`)
     if (!options.noLaunch) run('/usr/bin/open', [target])
   } finally {
     if (existsSync(stage) && dirname(resolve(stage)) === dirname(resolve(target)) && basename(stage).startsWith(`${basename(target)}.stage-`) && !lstatSync(stage).isSymbolicLink()) {

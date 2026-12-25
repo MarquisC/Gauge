@@ -5,23 +5,32 @@
   "description": "Floating Bluetooth battery cards for Windows and macOS",
   "license": "MIT",
   "scripts": {
-    "build": "node tools/gauge.mjs build",
-    "test": "node tools/gauge.mjs test",
-    "install:gauge": "node tools/gauge.mjs install",
-    "uninstall:gauge": "node tools/gauge.mjs uninstall",
+    "build": "node desktop/build.mjs",
+    "test": "node --test desktop/tests/*.test.mjs",
+    "install:gauge": "node desktop/setup.mjs install",
+    "uninstall:gauge": "node desktop/setup.mjs uninstall",
     "desktop:build": "node desktop/build.mjs",
     "desktop": "npm run desktop:build && electron desktop/main.mjs",
     "desktop:test": "node --test desktop/tests/*.test.mjs",
+    "desktop:test:mac": "electron desktop/tests/mac-interaction.mjs",
     "desktop:package": "node desktop/package.mjs",
     "desktop:install": "node desktop/setup.mjs install",
     "desktop:uninstall": "node desktop/setup.mjs uninstall",
-    "desktop:release": "node desktop/release-windows.mjs"
+    "desktop:release": "node desktop/release-windows.mjs",
+    "start": "electron desktop/main.mjs",
+    "package": "node desktop/package.mjs",
+    "release": "node desktop/release-windows.mjs",
+    "test:windows": "node desktop/tests/windows-smoke.mjs"
   },
   "engines": {
     "node": ">=22.12.0"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
-    "electron": "45.8.2"
+    "electron": "45.8.2",
+    "png-to-ico": "3.0.2"
+  },
+  "dependencies": {
+    "koffi": "3.5.1"
   }
 }

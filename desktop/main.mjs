@@ -10,7 +10,7 @@ import { normalizeRepository, publicRepository, spriteDraft, canRequestReceiverS
 import { latestRevision, updateAvailable, startUpdate } from './updates.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
-app.setName('Gauge Desktop')
+app.setName('Gauge')
 const dataDir = process.env.GAUGE_DESKTOP_DATA_DIR || join(app.getPath('appData'), 'Transductive', 'GaugeDesktop')
 mkdirSync(dataDir, { recursive: true })
 app.setPath('userData', dataDir)
@@ -140,7 +140,7 @@ else {
     if (process.platform === 'darwin') app.dock.hide()
     adapter = await loadAdapter()
     window = new BrowserWindow({ width: 620, height: 196, show: false, frame: false, transparent: true, skipTaskbar: true,
-      hasShadow: false, resizable: false, fullscreenable: false, backgroundColor: '#00000000',
+      hasShadow: false, resizable: false, fullscreenable: false, backgroundColor: '#00000000', acceptFirstMouse: true,
       webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } })
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', event => event.preventDefault())
@@ -187,7 +187,9 @@ ipcMain.on('gauge:move', (event, dx, dy) => {
 })
 ipcMain.on('gauge:move-end', event => { if (fromWindow(event)) { fit(); save(); publish() } })
 ipcMain.on('gauge:interactive', (event, interactive) => {
-  if (fromWindow(event)) window.setIgnoreMouseEvents(!interactive, { forward: true })
+  // On macOS the transparent window can stop receiving the mousemove needed
+  // to leave click-through mode. Keep native mouse input enabled there.
+  if (fromWindow(event)) window.setIgnoreMouseEvents(process.platform === 'darwin' ? false : !interactive, { forward: true })
 })
 ipcMain.on('gauge:popup', (event, size) => {
   if (!fromWindow(event)) return
