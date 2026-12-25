@@ -9,6 +9,7 @@
 - **Not Reported** means the operating system or device did not provide a percentage. Known wall-powered devices show **AC Powered**.
 - On Windows, the original Redragon M913 and compatible Areson `25A7:FA07` USB wireless receivers report charge in 10% increments. Gauge uses the installed M913 utility's name to identify the model when available. If the mouse stops answering, the normal offline retention applies.
 - **Help → USB Receivers** lists detected USB wireless receivers and their battery-reporting status. Gauge can also read the standard HID Battery Strength usage when a receiver advertises it. Receivers that use a proprietary protocol need a device-specific adapter before their battery can appear on a card. A plugged-in receiver by itself cannot establish that its keyboard, mouse or headset is awake.
+- Click **+** beside a receiver marked **Battery Not Reported** to open a GitHub request containing its name and USB vendor/product IDs. Review and submit the draft to request battery support.
 - Click **+** on a device without an illustration to draft a sprite request. Review the draft on GitHub before submitting it.
 
 [Return to Gauge](../README.md).

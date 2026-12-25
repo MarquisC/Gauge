@@ -1,5 +1,6 @@
 import { artworkFor } from '../catalog.mjs'
 import { freshness, batteryText } from '../model.mjs'
+import { canRequestReceiverSupport } from '../sprite-request.mjs'
 
 const api = window.gauge
 const grid = document.querySelector('#grid'), menu = document.querySelector('#menu')
@@ -180,8 +181,19 @@ function openSubmenu(type) {
   if (type === 'usb') {
     if (!state.usbReceivers.length) menuItem('No USB Receivers Detected', null, { hint: true })
     for (const receiver of state.usbReceivers) {
-      menuItem(receiver.name, null, { hint: true })
-      menuItem(`${receiver.id} · ${receiver.status}`, null, { hint: true })
+      const row = element('div', 'receiver-row')
+      const details = element('div', 'receiver-details')
+      details.append(element('span', 'receiver-name', receiver.name), element('span', 'receiver-status', `${receiver.id} · ${receiver.status}`))
+      row.append(details)
+      if (canRequestReceiverSupport(receiver)) {
+        const add = element('button', 'receiver-add')
+        add.type = 'button'; add.setAttribute('role', 'menuitem'); add.title = 'Request USB receiver support'
+        add.setAttribute('aria-label', `Request support for ${receiver.name} (${receiver.id})`)
+        add.innerHTML = icons.plus
+        add.addEventListener('click', () => { closeMenu(); api.receiverSupport(receiver.id, receiver.name) })
+        row.append(add)
+      }
+      menu.append(row)
     }
   }
   placeMenu(x, y)

@@ -13,5 +13,6 @@ contextBridge.exposeInMainWorld('gauge', {
   popup: size => ipcRenderer.send('gauge:popup', size),
   sprite: id => ipcRenderer.invoke('gauge:sprite', id),
   copy: id => ipcRenderer.invoke('gauge:copy', id),
+  receiverSupport: (id, name) => ipcRenderer.invoke('gauge:receiver-support', id, name),
   close: () => ipcRenderer.send('gauge:close'),
 })

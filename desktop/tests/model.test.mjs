@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { initialState, mergeScan, moveCard, freshness, batteryText, gridSize, GRACE_MS } from '../model.mjs'
 import { artworkFor } from '../catalog.mjs'
-import { normalizeRepository, spriteDraft } from '../sprite-request.mjs'
+import { normalizeRepository, spriteDraft, canRequestReceiverSupport, receiverSupportDraft } from '../sprite-request.mjs'
 import { parseSystemProfiler } from '../adapters/macos.mjs'
 import { loadAdapter } from '../adapters/index.mjs'
 
@@ -69,4 +69,19 @@ test('adapter selection matches the host platform', async () => {
   assert.equal(typeof (await loadAdapter('win32')).scan, 'function')
   assert.equal(typeof (await loadAdapter('darwin')).scan, 'function')
   await assert.rejects(loadAdapter('linux'))
+})
+
+test('unsupported USB receivers draft a support issue containing only public product identifiers', () => {
+  const receiver = { name: 'Keyboard & Headset Receiver', id: '046d:c548', status: 'Battery Not Reported', instance: 'private-instance-path' }
+  assert.equal(canRequestReceiverSupport(receiver), true)
+  const draft = receiverSupportDraft(receiver)
+  const url = new URL(draft.url)
+  assert.equal(url.origin + url.pathname, 'https://github.com/MarquisC/Gauge/issues/new')
+  assert.equal(url.searchParams.get('template'), 'usb-receiver-request.md')
+  assert.equal(url.searchParams.get('title'), 'USB receiver support: Keyboard & Headset Receiver (046D:C548)')
+  assert.match(url.searchParams.get('body'), /USB VID: 046D\nUSB PID: C548/)
+  assert.doesNotMatch(draft.text, /private-instance-path/)
+  assert.equal(receiverSupportDraft({ ...receiver, status: 'Battery Supported' }), null)
+  assert.equal(receiverSupportDraft({ ...receiver, status: 'Awaiting Battery Reading' }), null)
+  assert.equal(receiverSupportDraft({ ...receiver, id: 'invalid' }), null)
 })

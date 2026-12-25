@@ -11,3 +11,17 @@ export function spriteDraft(name, repository = publicRepository) {
   const repo = normalizeRepository(repository)
   return { text: `${title}\n\n${body}`, url: repo ? `${repo}/issues/new?template=sprite-request.md&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}` : null }
 }
+
+export function canRequestReceiverSupport(receiver) {
+  return receiver?.status === 'Battery Not Reported' && typeof receiver.name === 'string' && receiver.name.trim().length > 0 && typeof receiver.id === 'string' && /^[0-9a-f]{4}:[0-9a-f]{4}$/i.test(receiver.id)
+}
+
+export function receiverSupportDraft(receiver, repository = publicRepository) {
+  if (!canRequestReceiverSupport(receiver)) return null
+  const name = receiver.name.trim(), id = receiver.id.toUpperCase()
+  const [vendor, product] = id.split(':')
+  const title = `USB receiver support: ${name} (${id})`
+  const body = `Please add battery reporting support for this USB wireless receiver.\n\nReceiver name: ${name}\nUSB VID: ${vendor}\nUSB PID: ${product}\nOperating system: Windows\n\nConnected accessory brand/model (if known):\n\nProduct reference or vendor software (optional):\n`
+  const repo = normalizeRepository(repository)
+  return { text: `${title}\n\n${body}`, url: repo ? `${repo}/issues/new?template=usb-receiver-request.md&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}` : null }
+}

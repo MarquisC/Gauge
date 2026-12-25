@@ -58,3 +58,10 @@ button:focus-visible { outline: 2px solid #248b78; outline-offset: 2px; }
 .menu-item.hint:hover { background: transparent; }
 .menu-item .check { color: #248b78; }
 .menu-divider { height: 1px; margin: 4px 8px; background: rgb(101 132 150 / 20%); }
+.receiver-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; }
+.receiver-details { display: flex; flex-direction: column; gap: 3px; }
+.receiver-name { font-size: 13px; font-weight: 600; }
+.receiver-status { font-size: 11px; color: #5c6c82; white-space: nowrap; }
+.receiver-add { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; color: #5c6c82; background: rgb(255 255 255 / 65%); border: 1px solid rgb(255 255 255 / 90%); }
+.receiver-add:hover { background: rgb(194 225 237 / 75%); }
+.receiver-add svg { width: 13px; height: 13px; }

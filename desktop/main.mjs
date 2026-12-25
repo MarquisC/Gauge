@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { loadAdapter } from './adapters/index.mjs'
 import { initialState, mergeScan, moveCard, gridSize } from './model.mjs'
 import { artworkFor } from './catalog.mjs'
-import { normalizeRepository, publicRepository, spriteDraft } from './sprite-request.mjs'
+import { normalizeRepository, publicRepository, spriteDraft, canRequestReceiverSupport, receiverSupportDraft } from './sprite-request.mjs'
 import { latestRevision, updateAvailable, startUpdate } from './updates.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
@@ -112,6 +112,27 @@ async function checkForUpdates() {
   finally { if (!installing) { updateStatus = ''; publish() } }
 }
 
+async function requestReceiverSupport(id, name) {
+  const receiver = usbReceivers?.find(item => item.id === id && item.name === name && canRequestReceiverSupport(item))
+  const draft = receiverSupportDraft(receiver, repository)
+  if (!draft) return
+  if (draft.url) {
+    try { await shell.openExternal(draft.url); return }
+    catch (error) { console.warn('Could not open the USB receiver request:', error.message) }
+  }
+  const { response } = await dialog.showMessageBox({ type: 'info', message: 'Could Not Open Repository',
+    detail: 'Copy the USB receiver support request to submit it manually.', buttons: ['Copy Request', 'Close'], cancelId: 1 })
+  if (response === 0) clipboard.writeText(draft.text)
+}
+
+async function showUsbReceivers() {
+  const requests = usbReceivers.filter(canRequestReceiverSupport)
+  const { response } = await dialog.showMessageBox({ type: 'info', message: 'USB Receivers',
+    detail: usbReceivers.length ? usbReceivers.map(r => `${r.name} (${r.id})\n${r.status}`).join('\n\n') : 'No USB receivers detected.',
+    buttons: ['Close', ...requests.map(r => `+ ${r.name} (${r.id})`)], defaultId: 0, cancelId: 0 })
+  if (response > 0) await requestReceiverSupport(requests[response - 1].id, requests[response - 1].name)
+}
+
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => { if (window && state.devices.length) { window.show(); window.focus() } })
@@ -131,8 +152,7 @@ else {
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Refresh All', click: () => refresh() },
       { label: 'Check for Updates', click: checkForUpdates },
-      ...(process.platform === 'win32' ? [{ label: 'USB Receivers', click: () => dialog.showMessageBox({ type: 'info', message: 'USB Receivers',
-        detail: usbReceivers.length ? usbReceivers.map(r => `${r.name} (${r.id})\n${r.status}`).join('\n\n') : 'No USB receivers detected.', buttons: ['OK'] }) }] : []),
+      ...(process.platform === 'win32' ? [{ label: 'USB Receivers', click: showUsbReceivers }] : []),
       { label: 'Show Gauge', click: () => { fit(); if (state.devices.length) window.focus() } },
       { type: 'separator' }, { label: 'Close Gauge', click: () => app.quit() },
     ]))
@@ -193,6 +213,9 @@ ipcMain.handle('gauge:copy', (event, id) => {
   if (!fromWindow(event)) return
   const device = byId(id)
   if (device && artworkFor(device.name).sprite < 0) clipboard.writeText(spriteDraft(device.name, repository).text)
+})
+ipcMain.handle('gauge:receiver-support', (event, id, name) => {
+  if (fromWindow(event)) return requestReceiverSupport(id, name)
 })
 ipcMain.on('gauge:close', event => { if (fromWindow(event)) app.quit() })
 app.on('before-quit', () => { clearInterval(refreshTimer); save(); tray?.destroy() })
