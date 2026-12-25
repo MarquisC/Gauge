@@ -1,0 +1,60 @@
+:root {
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: #1d2537;
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+  user-select: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow: hidden; background: transparent; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid #248b78; outline-offset: 2px; }
+#grid { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 11px; width: max-content; min-width: 1px; }
+.row { display: flex; justify-content: center; gap: 20px; }
+.card {
+  position: relative; flex: 0 0 184px; width: 184px; height: 174px; border-radius: 24px;
+  background: linear-gradient(120deg, rgb(255 255 255 / 87%), rgb(225 239 248 / 84%));
+  border: 1.5px solid rgb(255 255 255 / 96%);
+  box-shadow: 0 3px 10px rgb(27 42 62 / 20%), inset 0 0 0 2px rgb(255 255 255 / 33%);
+  cursor: grab; touch-action: none; text-align: center;
+}
+.card.dragged { z-index: 5; cursor: grabbing; opacity: .93; }
+.card.drop-target { box-shadow: 0 0 0 2px rgb(36 139 120 / 55%), 0 3px 10px rgb(27 42 62 / 20%); }
+.art { position: absolute; left: 13px; right: 13px; top: 9px; height: 82px; display: grid; place-items: center; background: radial-gradient(ellipse, rgb(203 229 247 / 42%), transparent 69%); }
+.art canvas { width: 144px; height: 78px; pointer-events: none; }
+.sprite-add { width: 46px; height: 46px; border-radius: 12px; background: rgb(255 255 255 / 57%); border: 1.2px solid rgb(120 151 181 / 60%); display: grid; place-items: center; color: #6689ad; }
+.sprite-add:hover { background: rgb(255 255 255 / 90%); color: #248b78; }
+.sprite-add svg { width: 24px; height: 24px; }
+.name { position: absolute; top: 94px; left: 7px; right: 7px; height: 26px; display: grid; place-items: center; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.name span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.battery-line { position: absolute; top: 121px; left: 8px; right: 8px; height: 24px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 500; }
+.battery-line.unknown { color: #5c6c82; font-size: 13px; font-weight: 400; }
+.battery-line.ac { color: #248b78; font-size: 13px; font-weight: 400; }
+.battery { width: 24px; height: 11px; border: 1.1px solid #5c6c82; border-radius: 3px; padding: 2px; position: relative; margin-right: 3px; }
+.battery::after { content: ''; position: absolute; right: -4px; top: 2.5px; width: 2px; height: 5px; background: #5c6c82; border-radius: 1px; }
+.battery-fill { height: 100%; border-radius: 1.5px; background: #248b78; }
+.battery.low { border-color: #c6544d; }
+.battery.low .battery-fill { background: #c6544d; }
+.battery.low::after { background: #c6544d; }
+.battery.unknown .battery-fill { width: 6px; height: 1px; margin: 2px auto; background: #5c6c82; }
+.plug { width: 17px; height: 17px; }
+.timestamp { position: absolute; top: 149px; left: 5px; right: 5px; height: 17px; display: grid; place-items: center; font-size: 7.45px; color: #5c6c82; }
+.refresh { position: absolute; bottom: 9px; right: 12px; width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / 36%); border: 1px solid rgb(255 255 255 / 55%); color: #5c6c82; }
+.refresh:hover { background: rgb(255 255 255 / 95%); }
+.refresh.warning { color: #c28b17; }
+.refresh.overdue { color: #c6544d; }
+.refresh.busy { color: #248b78; }
+.refresh.busy svg { animation: rotate 1s linear infinite; }
+.refresh svg { width: 15px; height: 15px; }
+@keyframes rotate { to { transform: rotate(360deg); } }
+.offline { position: absolute; top: 8px; left: 9px; border-radius: 8px; background: rgb(236 242 248 / 93%); color: #5c6c82; font-size: 11px; padding: 1px 7px; line-height: 14px; }
+.glass-menu { position: absolute; z-index: 50; min-width: 166px; padding: 12px 5px 5px; border-radius: 15px; background: linear-gradient(120deg, rgb(252 254 255 / 97%), rgb(226 240 248 / 96%)); border: 1px solid rgb(255 255 255 / 92%); box-shadow: 0 5px 17px rgb(27 42 62 / 20%); }
+.glass-menu[hidden] { display: none; }
+.menu-item { display: flex; align-items: center; justify-content: space-between; gap: 13px; width: 100%; text-align: left; background: transparent; padding: 8px 10px; border-radius: 8px; font-size: 14px; line-height: 18px; white-space: nowrap; }
+.menu-item:hover { background: rgb(194 225 237 / 50%); }
+.menu-item.close { color: #c6544d; }
+.menu-item.hint { font-size: 11px; color: #5c6c82; cursor: default; }
+.menu-item.hint:hover { background: transparent; }
+.menu-item .check { color: #248b78; }
+.menu-divider { height: 1px; margin: 4px 8px; background: rgb(101 132 150 / 20%); }

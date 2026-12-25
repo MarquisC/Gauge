@@ -1,0 +1,7 @@
+/build/
+/Gauge.exe
+/node_modules/
+/web/
+/tests/dashboard.mjs
+*.user
+.vs/
