@@ -3,6 +3,7 @@ const catalog = [
   { name: 'Anticater VK-01', aliases: ['ANTICATER_MINI', 'ANTICATER_MIN', 'ANTICATER VK-01'], sprite: 1, mainsPowered: false },
   { name: 'SoundSticks Wireless', aliases: ['SoundSticks Wireless', 'Harman Kardon SoundSticks Wireless'], sprite: 2, mainsPowered: true },
   { name: 'Beats Pill', aliases: ['Beats Pill'], sprite: 3, mainsPowered: false },
+  { name: 'Redragon M913', aliases: ['Redragon M913', 'Redragon M913 Impact Elite', 'Redragon M913 Gaming Mouse'], sprite: 4, mainsPowered: false },
 ]
 
 const normalized = name => String(name ?? '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()

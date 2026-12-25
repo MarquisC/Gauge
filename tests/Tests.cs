@@ -31,6 +31,16 @@ namespace Gauge {
             Check(Power.Status(new byte[]{2,65,0,0}) == 0,"BAS zero");
             Check(Power.Status(new byte[]{2,0,0,75}) == null,"battery absent");
             Check(Power.Status(new byte[]{3,33,0,42}) == null,"truncated");
+            Check(UsbReceiver.PowerRequest().SequenceEqual(new byte[]{8,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0x49}), "USB GetPower request");
+            var receiverReport = new byte[]{9,4,0,0,0,2,8,0,0,0,0,0,0,0,0,0,0x3e};
+            Check(UsbReceiver.ParsePower(receiverReport) == 80, "USB battery decile");
+            receiverReport[16]++;
+            Check(UsbReceiver.ParsePower(receiverReport) == null, "USB invalid checksum rejected");
+            receiverReport[6] = 11; receiverReport[16] = 0x3b;
+            Check(UsbReceiver.ParsePower(receiverReport) == null, "USB invalid battery level rejected");
+            receiverReport[6] = 0; receiverReport[16] = 0x46;
+            Check(UsbReceiver.ParsePower(receiverReport) == 0, "USB zero battery valid");
+            Check(UsbReceiver.ParsePower(new byte[]{9,4,0}) == null, "USB short reply rejected");
             Check(GaugeWindow.BatteryText(new Device { level = null }) == "Not Reported", "unknown display");
             Check(GaugeWindow.BatteryText(new Device { level = 0 }) == "0%", "zero display");
             Check(GaugeWindow.BatteryText(new Device { level = 97 }) == "97%", "percentage display");
@@ -41,8 +51,9 @@ namespace Gauge {
             Check(DeviceCatalog.Find("SoundSticks Wireless").mainsPowered, "mains speaker");
             Check(DeviceCatalog.Find("Keychron K3 HE").sprite == -1, "unknown model fallback");
             Check(DeviceCatalog.Find("Beats Pill").sprite == 3 && !DeviceCatalog.Find("beats-pill").mainsPowered, "Beats Pill battery-powered sprite");
+            Check(DeviceCatalog.Find("Redragon M913 Impact Elite").sprite == 4 && !DeviceCatalog.Find("Redragon M913 Gaming Mouse").mainsPowered, "Redragon M913 battery-powered sprite");
             using (var atlas = new SpriteAtlas()) {
-                Check(atlas.HasSprite(0) && atlas.HasSprite(1) && atlas.HasSprite(2) && atlas.HasSprite(3), "four embedded sprites");
+                Check(Enumerable.Range(0,5).All(atlas.HasSprite), "five embedded sprites");
                 Check(!atlas.HasSprite(-1), "generic fallback");
             }
 

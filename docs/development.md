@@ -1,6 +1,8 @@
 # Architecture and development
 
-Gauge Desktop uses Electron for one shared HTML/CSS/JavaScript renderer. Its Windows adapter invokes a small native WinRT helper; macOS uses the native System Information Bluetooth report. The shared model handles device order, recent devices, refresh timing, and artwork independently of the operating system.
+Gauge Desktop uses Electron for one shared HTML/CSS/JavaScript renderer. Its Windows adapter invokes a small native helper using WinRT for Bluetooth and Windows HID APIs for supported 2.4 GHz receivers. macOS uses the native System Information Bluetooth report. The shared model handles device order, recent devices, refresh timing, and artwork independently of the operating system.
+
+The Windows Areson USB reader (`src/UsbReceiver.cs`) uses the battery-status packet documented in [the Areson receiver protocol notes](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/main/docs/areson.md). Only the matching receiver's vendor feature/input collections are queried. The shared receiver identifier alone cannot distinguish all mouse models, so the installed M913 utility is a local model hint.
 
 With Node.js 22.12 or later:
 

@@ -1,6 +1,6 @@
 # Gauge
 
-Floating glass cards for Bluetooth devices and their batteries. [See a preview](docs/gauge-preview.png).
+Floating glass cards for Bluetooth and supported USB wireless devices and their batteries. [See a preview](docs/gauge-preview.png).
 
 ## Setup
 

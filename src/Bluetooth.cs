@@ -189,6 +189,7 @@ namespace Gauge {
         internal static async Task<Snapshot> Scan(string targetKey = null, IDictionary<string,Device> previous = null) {
             var result = new Snapshot();
             var devices = new Dictionary<string,Device>();
+            var usb = Task.Run(() => UsbReceiver.Scan(targetKey, previous));
             var radio = Radio();
             var classic = Endpoints(false);
             var le = Endpoints(true);
@@ -211,6 +212,8 @@ namespace Gauge {
             }
             await Task.WhenAll(reads);
             result.devices.AddRange(devices.Values);
+            try { result.devices.AddRange(await usb); }
+            catch (Exception) { result.warnings.Add("USB receiver battery could not be read."); }
             return result;
         }
     }

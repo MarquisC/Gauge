@@ -14,6 +14,8 @@ test('shared skin maps familiar device aliases and missing artwork consistently'
   assert.equal(artworkFor('ANTICATER VK01').sprite, 1)
   assert.equal(artworkFor('Beats Pill').sprite, 3)
   assert.equal(artworkFor('beats-pill').mainsPowered, false)
+  assert.equal(artworkFor('Redragon M913 Impact Elite').sprite, 4)
+  assert.equal(batteryText(reading('usb', 'Redragon M913', 90)), '90%')
   assert.equal(artworkFor('Unknown Bluetooth Speaker').sprite, -1)
   assert.equal(batteryText(reading('a', 'Beats Pill', 0)), '0%')
   assert.equal(batteryText(reading('b', 'SoundSticks Wireless', null)), 'AC Powered')

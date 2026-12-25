@@ -7,6 +7,7 @@
 - Refresh icons turn yellow at 75% of the selected freshness target and red at the target. The default target is one hour.
 - Sleeping and disconnected devices stay visible with an Offline badge and their last known reading for 24 hours after they were last detected, including across app restarts.
 - **Not Reported** means the operating system or device did not provide a percentage. Known wall-powered devices show **AC Powered**.
+- On Windows, the original Redragon M913 and compatible Areson `25A7:FA07` USB wireless receivers report charge in 10% increments. Gauge uses the installed M913 utility's name to identify the model when available. If the mouse stops answering, the normal offline retention applies.
 - Click **+** on a device without an illustration to draft a sprite request. Review the draft on GitHub before submitting it.
 
 [Return to Gauge](../README.md).

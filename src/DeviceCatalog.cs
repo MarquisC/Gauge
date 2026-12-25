@@ -33,7 +33,9 @@ namespace Gauge {
             new DeviceArtwork("SoundSticks Wireless", "Harman Kardon speakers", 2, true, "This speaker system runs on wall power.",
                 "https://support.harmankardon.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw1e06d9bf/pdfs/SoundSticks_Wireless_OM_EN.pdf", "SoundSticks Wireless", "Harman Kardon SoundSticks Wireless"),
             new DeviceArtwork("Beats Pill", "Portable Bluetooth speaker", 3, false, "Rechargeable portable speaker.",
-                "https://www.beatsbydre.com/speakers/beats-pill", "Beats Pill")
+                "https://www.beatsbydre.com/speakers/beats-pill", "Beats Pill"),
+            new DeviceArtwork("Redragon M913", "Wireless MMO mouse", 4, false, "2.4 GHz USB receiver with battery readings in 10% steps.",
+                "https://redragonshop.com/products/m913", "Redragon M913", "Redragon M913 Impact Elite", "Redragon M913 Gaming Mouse")
         };
         static readonly Dictionary<string, DeviceArtwork> ByName = Entries.SelectMany(entry => entry.aliases.Select(alias => new { alias, entry }))
             .ToDictionary(pair => Normalize(pair.alias), pair => pair.entry, StringComparer.OrdinalIgnoreCase);
