@@ -71,6 +71,8 @@ async function run() {
     app.once('before-quit', () => console.log('PASS: installer quit request closes the running Electron instance.'))
     const quit = spawn(process.execPath, [fileURLToPath(new URL('../main.mjs', import.meta.url)), '--gauge-quit'], { env: process.env, stdio: 'ignore' })
     quit.on('error', error => { console.error(error); app.exit(1) })
+    // The quit helper must not keep the instance it is closing alive.
+    quit.unref()
   } catch (error) {
     console.error(error)
     app.exit(1)

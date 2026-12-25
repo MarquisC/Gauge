@@ -55,4 +55,5 @@ jobs:
       - run: npm ci
       - run: npm run desktop:test
       - run: npm run desktop:test:mac
+        timeout-minutes: 2
       - run: npm run desktop:package
