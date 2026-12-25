@@ -4,6 +4,8 @@ Gauge Desktop uses Electron for one shared HTML/CSS/JavaScript renderer. Its Win
 
 The Windows Areson USB reader (`src/UsbReceiver.cs`) uses the battery-status packet documented in [the Areson receiver protocol notes](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/main/docs/areson.md). Only the matching receiver's vendor feature/input collections are queried. The shared receiver identifier alone cannot distinguish all mouse models, so the installed M913 utility is a local model hint.
 
+`src/UsbDiscovery.cs` enumerates present physical USB devices, identifies receiver candidates from their reported descriptions or known IDs, and associates their HID collections through the Windows device-parent tree. `src/HidBattery.cs` reads the advertised standard Battery Strength usage (page `0x06`, usage `0x20`) using HID feature or input report queries and scales the declared logical range to a percentage. Unknown vendor-specific reports are ignored. The standard reader avoids assigning a single accessory battery value when multiple readings are ambiguous. See the [USB HID Usage Tables](https://usb.org/sites/default/files/hut1_2.pdf) and [Windows HID collection capabilities](https://learn.microsoft.com/en-us/windows-hardware/drivers/hid/collection-capability).
+
 With Node.js 22.12 or later:
 
 ```bash

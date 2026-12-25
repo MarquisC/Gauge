@@ -20,6 +20,7 @@ namespace Gauge {
     internal sealed class Snapshot {
         public List<Device> devices = new List<Device>();
         public List<string> warnings = new List<string>();
+        public List<UsbReceiverInfo> usbReceivers = new List<UsbReceiverInfo>();
         public string radio;
     }
 
@@ -190,6 +191,7 @@ namespace Gauge {
             var result = new Snapshot();
             var devices = new Dictionary<string,Device>();
             var usb = Task.Run(() => UsbReceiver.Scan(targetKey, previous));
+            var usbDeadline = Task.Delay(8000);
             var radio = Radio();
             var classic = Endpoints(false);
             var le = Endpoints(true);
@@ -212,7 +214,14 @@ namespace Gauge {
             }
             await Task.WhenAll(reads);
             result.devices.AddRange(devices.Values);
-            try { result.devices.AddRange(await usb); }
+            try {
+                if (await Task.WhenAny(usb, usbDeadline) == usb) {
+                    var usbScan = await usb;
+                    result.devices.AddRange(usbScan.devices);
+                    result.usbReceivers.AddRange(usbScan.receivers);
+                    result.warnings.AddRange(usbScan.warnings);
+                } else result.warnings.Add("USB receiver query timed out.");
+            }
             catch (Exception) { result.warnings.Add("USB receiver battery could not be read."); }
             return result;
         }

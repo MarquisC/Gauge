@@ -36,7 +36,7 @@ namespace Gauge {
                     devices = snapshot.devices.Select(d => new { d.key, d.name, d.level, d.source, connected = true,
                         refreshedAt = d.refreshedAt.HasValue ? d.refreshedAt.Value.ToString("o") : null,
                         lastSeenAt = d.lastSeenAt.HasValue ? d.lastSeenAt.Value.ToString("o") : null }),
-                    snapshot.warnings, snapshot.radio
+                    snapshot.warnings, snapshot.radio, snapshot.usbReceivers
                 }));
                 return 0;
             } catch (Exception error) {

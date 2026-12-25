@@ -8,6 +8,12 @@ using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
 namespace Gauge {
+    internal sealed class UsbScan {
+        internal List<Device> devices = new List<Device>();
+        internal List<UsbReceiverInfo> receivers = new List<UsbReceiverInfo>();
+        internal List<string> warnings = new List<string>();
+    }
+
     internal static class UsbReceiver {
         const int ReportLength = 17;
         const uint GenericRead = 0x80000000, ShareReadWrite = 3, OpenExisting = 3, OverlappedFlag = 0x40000000;
@@ -25,15 +31,10 @@ namespace Gauge {
             internal IntPtr signal;
         }
 
-        [DllImport("hid.dll")] static extern void HidD_GetHidGuid(out Guid guid);
         [DllImport("hid.dll")] [return: MarshalAs(UnmanagedType.U1)]
         static extern bool HidD_SetFeature(SafeFileHandle handle, byte[] report, int length);
         [DllImport("hid.dll")] [return: MarshalAs(UnmanagedType.U1)]
         static extern bool HidD_FlushQueue(SafeFileHandle handle);
-        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
-        static extern uint CM_Get_Device_Interface_List_SizeW(out uint length, ref Guid guid, string device, uint flags);
-        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
-        static extern uint CM_Get_Device_Interface_ListW(ref Guid guid, string device, IntPtr buffer, uint length, uint flags);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
         [DllImport("kernel32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)]
@@ -43,28 +44,17 @@ namespace Gauge {
         [DllImport("kernel32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)]
         static extern bool CancelIoEx(SafeFileHandle handle, IntPtr operation);
 
-        static Dictionary<string,Receiver> Receivers() {
+        static Dictionary<string,Receiver> Receivers(IEnumerable<string> paths) {
             var receivers = new Dictionary<string,Receiver>(StringComparer.OrdinalIgnoreCase);
-            Guid hid;
-            HidD_GetHidGuid(out hid);
-            uint length;
-            if (CM_Get_Device_Interface_List_SizeW(out length, ref hid, null, 0) != 0 || length == 0) return receivers;
-            IntPtr buffer = Marshal.AllocHGlobal(checked((int)length * 2));
-            try {
-                if (CM_Get_Device_Interface_ListW(ref hid, null, buffer, length, 0) != 0) return receivers;
-                for (int offset = 0; offset < length;) {
-                    string path = Marshal.PtrToStringUni(IntPtr.Add(buffer, offset * 2));
-                    if (String.IsNullOrEmpty(path)) break;
-                    offset += path.Length + 1;
-                    Match match = Collection.Match(path);
-                    if (!match.Success) continue;
-                    string key = "usb:25a7:fa07:" + match.Groups[2].Value.ToLowerInvariant();
-                    Receiver receiver;
-                    if (!receivers.TryGetValue(key, out receiver)) receivers[key] = receiver = new Receiver();
-                    if (match.Groups[1].Value == "05") receiver.input = path;
-                    else receiver.feature = path;
-                }
-            } finally { Marshal.FreeHGlobal(buffer); }
+            foreach (string path in paths) {
+                Match match = Collection.Match(path);
+                if (!match.Success) continue;
+                string key = "usb:25a7:fa07:" + match.Groups[2].Value.ToLowerInvariant();
+                Receiver receiver;
+                if (!receivers.TryGetValue(key, out receiver)) receivers[key] = receiver = new Receiver();
+                if (match.Groups[1].Value == "05") receiver.input = path;
+                else receiver.feature = path;
+            }
             return receivers;
         }
 
@@ -149,13 +139,18 @@ namespace Gauge {
             return "2.4G Wireless Mouse";
         }
 
-        internal static List<Device> Scan(string target, IDictionary<string,Device> previous) {
-            var devices = new List<Device>();
-            foreach (var pair in Receivers()) {
+        internal static UsbScan Scan(string target, IDictionary<string,Device> previous) {
+            var result = new UsbScan();
+            var paths = UsbDiscovery.HidInterfaces();
+            foreach (var pair in Receivers(paths)) {
                 if (pair.Value.feature == null || pair.Value.input == null) continue;
+                var info = new UsbReceiverInfo { name = "2.4G Wireless Receiver", id = "25A7:FA07", status = "Awaiting Battery Reading" };
+                result.receivers.Add(info);
                 Device old;
                 if (target != null && target != pair.Key && previous != null && previous.TryGetValue(pair.Key, out old) && old.connected) {
-                    devices.Add(old);
+                    result.devices.Add(old);
+                    info.name = old.name;
+                    info.status = "Battery Supported";
                     continue;
                 }
                 int? level = Battery(pair.Value);
@@ -163,9 +158,34 @@ namespace Gauge {
                 string name;
                 try { name = MouseName(); }
                 catch (Exception) { name = "2.4G Wireless Mouse"; }
-                devices.Add(new Device { key = pair.Key, name = name, source = "2.4 GHz USB", level = level, refreshedAt = DateTimeOffset.UtcNow });
+                result.devices.Add(new Device { key = pair.Key, name = name, source = "2.4 GHz USB", level = level, refreshedAt = DateTimeOffset.UtcNow });
+                info.name = name;
+                info.status = "Battery Supported";
             }
-            return devices;
+            List<UsbDevice> discovered;
+            try { discovered = UsbDiscovery.Receivers(paths); }
+            catch (Exception) { result.warnings.Add("USB receiver discovery failed."); return result; }
+            foreach (var receiver in discovered) {
+                // The Areson reader uses its specific collections and never needs a generic query.
+                if (receiver.id == "25A7:FA07" && result.receivers.Exists(r => r.id == receiver.id)) continue;
+                var info = new UsbReceiverInfo { name = receiver.name, id = receiver.id, status = "Battery Not Reported" };
+                result.receivers.Add(info);
+                if (receiver.id == "25A7:FA07") continue;
+                string key = "usb:hid:" + receiver.instance.ToLowerInvariant();
+                Device old;
+                if (target != null && target != key && previous != null && previous.TryGetValue(key, out old) && old.connected) {
+                    result.devices.Add(old);
+                    info.status = "Battery Supported";
+                    continue;
+                }
+                List<int> readings;
+                try { readings = HidBattery.Read(receiver.interfaces); }
+                catch (Exception) { result.warnings.Add("A standard USB battery report could not be read."); continue; }
+                if (readings.Count != 1) continue; // Ambiguous multi-device reports cannot be assigned to a single accessory.
+                result.devices.Add(new Device { key = key, name = receiver.name, source = "USB HID Battery", level = readings[0], refreshedAt = DateTimeOffset.UtcNow });
+                info.status = "Battery Supported";
+            }
+            return result;
         }
     }
 }

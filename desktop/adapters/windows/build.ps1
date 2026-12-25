@@ -9,7 +9,7 @@ $options = @(
     "/out:$output", "/r:$framework\System.Runtime.dll", "/r:$framework\System.Runtime.WindowsRuntime.dll",
     "/r:$framework\System.Runtime.InteropServices.WindowsRuntime.dll", "/r:$meta\Windows.Devices.winmd",
     "/r:$meta\Windows.Foundation.winmd", "/r:$meta\Windows.Storage.winmd", '/r:System.Web.Extensions.dll',
-    (Join-Path $root 'src\Bluetooth.cs'), (Join-Path $root 'src\UsbReceiver.cs'), (Join-Path $PSScriptRoot 'Bridge.cs')
+    (Join-Path $root 'src\Bluetooth.cs'), (Join-Path $root 'src\UsbReceiver.cs'), (Join-Path $root 'src\UsbDiscovery.cs'), (Join-Path $root 'src\HidBattery.cs'), (Join-Path $PSScriptRoot 'Bridge.cs')
 )
 & "$framework\csc.exe" @options
 if ($LASTEXITCODE) { throw 'Windows Bluetooth adapter build failed.' }

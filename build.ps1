@@ -9,7 +9,7 @@ $options = @(
     "/r:$framework\System.Runtime.InteropServices.WindowsRuntime.dll",
     "/r:$meta\Windows.Devices.winmd", "/r:$meta\Windows.Foundation.winmd",
     "/r:$meta\Windows.Storage.winmd", '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Xml.Linq.dll',
-    'src\Bluetooth.cs', 'src\UsbReceiver.cs', 'src\Program.cs', 'src\DeviceCatalog.cs', 'src\Glass.cs', 'src\GlassMenu.cs', 'src\RecentDevices.cs', 'src\DisplayPixels.cs', 'src\SpriteRequests.cs',
+    'src\Bluetooth.cs', 'src\UsbReceiver.cs', 'src\UsbDiscovery.cs', 'src\HidBattery.cs', 'src\Program.cs', 'src\DeviceCatalog.cs', 'src\Glass.cs', 'src\GlassMenu.cs', 'src\RecentDevices.cs', 'src\DisplayPixels.cs', 'src\SpriteRequests.cs',
     '/resource:art\DeviceSprites.png,DeviceSprites.png', '/resource:build\GaugeRepository.txt,GaugeRepository.txt'
 )
 if (!(Test-Path build)) { New-Item -ItemType Directory build | Out-Null }

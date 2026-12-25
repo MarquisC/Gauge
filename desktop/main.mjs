@@ -19,6 +19,7 @@ let state
 try { state = initialState(JSON.parse(readFileSync(stateFile, 'utf8'))) } catch { state = initialState() }
 let window, tray, adapter, refreshTimer, scanning = false, busyKey = null, popupOpen = false, warning = ''
 let updateStatus = ''
+let usbReceivers = process.platform === 'win32' ? [] : null
 const publicId = key => createHash('sha256').update(key).digest('hex').slice(0, 32)
 const byId = id => state.devices.find(device => publicId(device.key) === id)
 let repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL)
@@ -55,7 +56,7 @@ function fit() {
 
 function publicState() {
   const { columns, width, height } = layout()
-  return { columns, preferredColumns: state.columns, width, height, target: state.target, scanning, busyId: busyKey ? publicId(busyKey) : null, warning, updateStatus,
+  return { columns, preferredColumns: state.columns, width, height, target: state.target, scanning, busyId: busyKey ? publicId(busyKey) : null, warning, updateStatus, usbReceivers,
     devices: state.devices.map(device => ({ id: publicId(device.key), name: device.name, level: device.level, connected: device.connected,
       refreshedAt: device.refreshedAt, lastSeenAt: device.lastSeenAt })) }
 }
@@ -72,6 +73,7 @@ async function refresh(id = null) {
   scanning = true; busyKey = target; publish()
   try {
     const snapshot = await adapter.scan({ target, previous: state.devices })
+    if (Array.isArray(snapshot.usbReceivers)) usbReceivers = snapshot.usbReceivers
     state = mergeScan(state, snapshot, target)
     warning = snapshot.warnings?.join(' ') ?? ''
   } catch (error) {
@@ -129,6 +131,8 @@ else {
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Refresh All', click: () => refresh() },
       { label: 'Check for Updates', click: checkForUpdates },
+      ...(process.platform === 'win32' ? [{ label: 'USB Receivers', click: () => dialog.showMessageBox({ type: 'info', message: 'USB Receivers',
+        detail: usbReceivers.length ? usbReceivers.map(r => `${r.name} (${r.id})\n${r.status}`).join('\n\n') : 'No USB receivers detected.', buttons: ['OK'] }) }] : []),
       { label: 'Show Gauge', click: () => { fit(); if (state.devices.length) window.focus() } },
       { type: 'separator' }, { label: 'Close Gauge', click: () => app.quit() },
     ]))

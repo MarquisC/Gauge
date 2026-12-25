@@ -41,6 +41,13 @@ namespace Gauge {
             receiverReport[6] = 0; receiverReport[16] = 0x46;
             Check(UsbReceiver.ParsePower(receiverReport) == 0, "USB zero battery valid");
             Check(UsbReceiver.ParsePower(new byte[]{9,4,0}) == null, "USB short reply rejected");
+            Check(HidBattery.Percent(128, 0, 255, 8) == 50, "standard HID battery range scaled");
+            Check(HidBattery.Percent(80, 0, 100, 8) == 80 && HidBattery.Percent(0, 0, 100, 8) == 0, "standard HID percentage and zero");
+            Check(HidBattery.Percent(255, 0, 100, 8) == null, "standard HID null or out-of-range battery ignored");
+            Check(HidBattery.Percent(10, 0, 0, 8) == null, "standard HID invalid range ignored");
+            Check(UsbDiscovery.ReceiverLabel("046D:C548", "USB Device") == "Logi Bolt Receiver", "known receiver discovered by USB ID");
+            Check(UsbDiscovery.ReceiverLabel("1234:5678", "Wireless Headset Receiver") != null, "receiver discovered by descriptor");
+            Check(UsbDiscovery.ReceiverLabel("13D3:3602", "Bluetooth Adapter") == null && UsbDiscovery.ReceiverLabel("0B05:19AF", "AURA LED Controller") == null, "unrelated USB not classified as receiver");
             Check(GaugeWindow.BatteryText(new Device { level = null }) == "Not Reported", "unknown display");
             Check(GaugeWindow.BatteryText(new Device { level = 0 }) == "0%", "zero display");
             Check(GaugeWindow.BatteryText(new Device { level = 97 }) == "97%", "percentage display");
@@ -155,6 +162,10 @@ namespace Gauge {
             Check(snapshot.devices.Where(d => d.containerId != null).Select(d => d.containerId).Distinct().Count() ==
                 snapshot.devices.Count(d => d.containerId != null),"unique containers");
             foreach (var device in snapshot.devices) Console.WriteLine("{0}: {1} {2}",device.name,GaugeWindow.BatteryText(device),device.source);
+            foreach (var receiver in UsbDiscovery.Receivers(UsbDiscovery.HidInterfaces())) {
+                Console.WriteLine("USB receiver {0} {1}: {2} HID collections", receiver.id, receiver.name, receiver.interfaces.Count);
+                Check(snapshot.usbReceivers.Any(r => r.id == receiver.id), "detected USB receiver appears in diagnostics");
+            }
             Check(snapshot.devices.All(d => d.refreshedAt.HasValue), "last check time for each active device");
             if (snapshot.devices.Count > 0) {
                 var oldRefresh = DateTimeOffset.UtcNow.AddDays(-1);

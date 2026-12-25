@@ -173,7 +173,17 @@ function openSubmenu(type) {
   menu.replaceChildren(); menuItem('‹ Back', () => openMenu({ preventDefault() {}, clientX: x, clientY: y }))
   if (type === 'layout') for (const columns of [3, 4, 5]) menuItem(`${columns} Cards`, () => changeSetting({ columns }), { checked: columns === state.preferredColumns })
   if (type === 'target') for (const target of [15, 30, 60, 180, 360]) menuItem(target < 60 ? `${target} Minutes` : `${target / 60} Hour${target === 60 ? '' : 's'}`, () => changeSetting({ target }), { checked: target === state.target })
-  if (type === 'help') for (const note of ['Drag to Reorder Cards', 'Shift-Drag to Move the Whole Grid', 'Click + to Request Artwork']) menuItem(note, null, { hint: true })
+  if (type === 'help') {
+    for (const note of ['Drag to Reorder Cards', 'Shift-Drag to Move the Whole Grid', 'Click + to Request Artwork']) menuItem(note, null, { hint: true })
+    if (Array.isArray(state.usbReceivers)) menuItem('USB Receivers', () => openSubmenu('usb'), { arrow: true })
+  }
+  if (type === 'usb') {
+    if (!state.usbReceivers.length) menuItem('No USB Receivers Detected', null, { hint: true })
+    for (const receiver of state.usbReceivers) {
+      menuItem(receiver.name, null, { hint: true })
+      menuItem(`${receiver.id} · ${receiver.status}`, null, { hint: true })
+    }
+  }
   placeMenu(x, y)
 }
 function openSpriteMenu(event, id) { menu.replaceChildren(); menuItem('Copy Sprite Request', () => { api.copy(id); closeMenu() }); menuItem('Could Not Open Repository', null, { hint: true }); placeMenu(event.clientX, event.clientY) }
