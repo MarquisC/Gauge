@@ -5,6 +5,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
 if (process.platform !== 'darwin') throw new Error('Run this interaction check on macOS.')
 const dataDir = mkdtempSync(join(tmpdir(), 'gauge-interaction-'))
@@ -66,7 +68,9 @@ async function run() {
       assert.deepEqual(win.getPosition(), [before[0] + 30, before[1] + 20], `${modifiers.length ? 'Shift-drag' : 'Ordinary drag'} moves a single card`)
     }
     console.log('PASS: Mac mouse re-entry stays interactive; ordinary drag and Shift-drag move a single card.')
-    app.quit()
+    app.once('before-quit', () => console.log('PASS: installer quit request closes the running Electron instance.'))
+    const quit = spawn(process.execPath, [fileURLToPath(new URL('../main.mjs', import.meta.url)), '--gauge-quit'], { env: process.env, stdio: 'ignore' })
+    quit.on('error', error => { console.error(error); app.exit(1) })
   } catch (error) {
     console.error(error)
     app.exit(1)

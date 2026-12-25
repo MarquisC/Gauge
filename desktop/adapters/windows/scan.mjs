@@ -18,7 +18,9 @@ export function scanBluetooth(api, { target = null, previous = [] } = {}) {
     const p = endpoint.properties, protocol = String(p[keys.protocol] ?? '').toLowerCase()
     if (p[keys.connected] !== true || ![classicProtocol, leProtocol].includes(protocol)) continue
     const container = normalizedContainer(p[keys.container]), key = container ?? endpoint.id
-    const device = devices.get(key) ?? { key, name: p[keys.name] || 'Unnamed device', level: null, source: null, container, endpoints: [], le: false }
+    const name = typeof p[keys.name] === 'string' ? p[keys.name].trim() : ''
+    const device = devices.get(key) ?? { key, name: name || 'Unnamed device', level: null, source: null, container, endpoints: [], le: false }
+    if (device.name === 'Unnamed device' && name) device.name = name
     device.endpoints.push(endpoint.id)
     device.le ||= protocol === leProtocol
     const level = windowsReading(p)

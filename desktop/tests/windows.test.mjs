@@ -76,12 +76,13 @@ test('Windows GUIDs and property buffers decode without treating missing values 
 })
 
 test('Bluetooth merges Classic/LE endpoints and excludes disconnected or unrelated endpoints', () => {
-  const api = bluetoothApi([endpoint('classic'), endpoint('le', { [keys.protocol]: leProtocol, [keys.battery]: 0 }),
+  const api = bluetoothApi([endpoint('classic', { [keys.name]: ' ' }), endpoint('le', { [keys.protocol]: leProtocol, [keys.battery]: 0 }),
     endpoint('off', { [keys.container]: '{00000000-0000-0000-0000-000000000001}', [keys.connected]: false }),
     endpoint('network', { [keys.protocol]: 'network' })])
   const snapshot = scanBluetooth(api)
   assert.equal(snapshot.devices.length, 1)
   assert.equal(snapshot.devices[0].key, container)
+  assert.equal(snapshot.devices[0].name, 'Test device')
   assert.equal(snapshot.devices[0].level, 0)
   assert.equal(snapshot.devices[0].source, 'Windows')
 })
