@@ -13,13 +13,13 @@ Floating glass cards for Bluetooth devices and their batteries. [See a preview](
 **Windows (PowerShell)**
 
 ```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/main/install-gauge.ps1 | powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -
+curl.exe -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/install-gauge.ps1 | powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -
 ```
 
 **macOS (Bash, experimental)**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/main/install-gauge.sh | bash
+curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/install-gauge.sh | bash
 ```
 
 ## Uninstall
@@ -27,13 +27,13 @@ curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/main/install-gauge.s
 **Windows**
 
 ```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/main/uninstall-gauge.ps1 | powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -
+curl.exe -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/uninstall-gauge.ps1 | powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -
 ```
 
 **macOS**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/main/uninstall-gauge.sh | bash
+curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/uninstall-gauge.sh | bash
 ```
 
 ## More
