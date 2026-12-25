@@ -27,7 +27,8 @@
         $sourceFolder = Join-Path $work 'source'
         $revision = $env:GAUGE_SOURCE_REVISION
         if (!$revision) {
-            $revision = & curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 2 -H 'Accept: application/vnd.github.sha' -H 'User-Agent: Gauge-Desktop' 'https://api.github.com/repos/MarquisC/Gauge/commits/main'
+            $check = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+            $revision = & curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 2 -H 'Accept: application/vnd.github.sha' -H 'User-Agent: Gauge-Desktop' -H 'Cache-Control: no-cache' "https://api.github.com/repos/MarquisC/Gauge/commits/main?check=$check"
             if ($LASTEXITCODE -ne 0) { throw 'Could not check the current Gauge revision.' }
         }
         if ($revision -notmatch '^[a-fA-F0-9]{40}$') { throw 'Invalid Gauge source revision.' }

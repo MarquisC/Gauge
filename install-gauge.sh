@@ -21,7 +21,7 @@ main() {
   echo 'Downloading Gauge source (macOS experimental)...'
   local revision="${GAUGE_SOURCE_REVISION:-}"
   if [[ -z "$revision" ]]; then
-    revision="$(curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 -H 'Accept: application/vnd.github.sha' -H 'User-Agent: Gauge-Desktop' https://api.github.com/repos/MarquisC/Gauge/commits/main)"
+    revision="$(curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 -H 'Accept: application/vnd.github.sha' -H 'User-Agent: Gauge-Desktop' -H 'Cache-Control: no-cache' "https://api.github.com/repos/MarquisC/Gauge/commits/main?check=$(date +%s)")"
   fi
   if [[ ! "$revision" =~ ^[a-fA-F0-9]{40}$ ]]; then echo 'Invalid Gauge source revision.' >&2; return 1; fi
   revision="$(printf '%s' "$revision" | tr '[:upper:]' '[:lower:]')"

@@ -6,8 +6,8 @@ const repository = 'MarquisC/Gauge'
 const revisionPattern = /^[a-f0-9]{40}$/i
 
 export async function latestRevision(fetcher = fetch) {
-  const response = await fetcher(`https://api.github.com/repos/${repository}/commits/main`, {
-    headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'Gauge-Desktop' },
+  const response = await fetcher(`https://api.github.com/repos/${repository}/commits/main?check=${Date.now()}`, {
+    headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'Gauge-Desktop', 'Cache-Control': 'no-cache' },
     cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
   })
   if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}.`)
@@ -42,7 +42,9 @@ export async function startUpdate(revision, { dataDir, executable, registered = 
   const args = platform === 'win32' ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path] : [path]
   const log = openSync(logPath, 'w')
   try {
-    const child = spawn(command, args, { cwd: dataDir, env, detached: true, windowsHide: true, stdio: ['ignore', log, log] })
+    // Windows PowerShell can exit without executing when started with DETACHED_PROCESS.
+    // An unreferenced child with file-backed output can outlive the Windows app.
+    const child = spawn(command, args, { cwd: dataDir, env, detached: platform !== 'win32', windowsHide: true, stdio: ['ignore', log, log] })
     child.unref()
     return { child, logPath }
   } finally { closeSync(log) }

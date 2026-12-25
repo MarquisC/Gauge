@@ -6,7 +6,7 @@ const revision = 'a'.repeat(40)
 
 test('checks the public main revision and distinguishes an installed update', async () => {
   const latest = await latestRevision(async (url, options) => {
-    assert.equal(url, 'https://api.github.com/repos/MarquisC/Gauge/commits/main')
+    assert.equal(new URL(url).pathname, '/repos/MarquisC/Gauge/commits/main')
     assert.equal(options.headers.Accept, 'application/vnd.github.sha')
     return new Response(`${revision}\n`)
   })
