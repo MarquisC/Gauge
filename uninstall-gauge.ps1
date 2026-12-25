@@ -13,3 +13,5 @@
     if ($record.product -ne 'com.transductive.gauge.desktop') { throw 'Gauge installation marker does not match.' }
     & $uninstaller -InstallRoot $folder -NoRegistration:($env:GAUGE_NO_REGISTRATION -eq '1')
 }
+
+# The preceding blank line completes the script block when PowerShell reads piped input.

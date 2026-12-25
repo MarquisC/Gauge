@@ -80,3 +80,5 @@
         }
     }
 }
+
+# The preceding blank line completes the script block when PowerShell reads piped input.
