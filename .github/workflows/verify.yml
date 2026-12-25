@@ -32,6 +32,13 @@ jobs:
       - run: npm test
       - run: npm run test:windows
       - run: npm run desktop:package
+      - name: Check packaged Windows runtime
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $PWD 'build/desktop-packages/Gauge-win32-x64'
+          $env:ELECTRON_RUN_AS_NODE = '1'
+          & (Join-Path $bundle 'Gauge.exe') desktop/tests/windows-smoke.mjs (Join-Path $bundle 'resources/app/desktop')
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged Windows adapter failed.' }
 
   macos-experimental:
     runs-on: macos-latest

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
-import { scan } from '../adapters/windows.mjs'
-import { WindowsNative } from '../adapters/windows/native.mjs'
-import { keys } from '../adapters/windows/protocol.mjs'
+import { pathToFileURL } from 'node:url'
+import { resolve, sep } from 'node:path'
+
+const root = process.argv[2] ? pathToFileURL(resolve(process.argv[2]) + sep) : new URL('../', import.meta.url)
+const { scan } = await import(new URL('adapters/windows.mjs', root))
+const { WindowsNative } = await import(new URL('adapters/windows/native.mjs', root))
+const { keys } = await import(new URL('adapters/windows/protocol.mjs', root))
 
 if (process.platform !== 'win32') throw new Error('Run this check on x64 Windows.')
 const native = new WindowsNative()
