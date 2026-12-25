@@ -160,10 +160,10 @@ function openMenu(event) {
   event.preventDefault(); if (drag) return
   menu.replaceChildren()
   menuItem('Refresh All', () => { closeMenu(); api.refresh(null) })
-  menuItem(state.updateStatus || 'Check for Updates', () => { closeMenu(); api.checkUpdates() }, { hint: Boolean(state.updateStatus) })
   menuItem('Layout', () => openSubmenu('layout'), { arrow: true })
   menuItem('Refresh Target', () => openSubmenu('target'), { arrow: true })
   menuItem('Help', () => openSubmenu('help'), { arrow: true })
+  menuItem(state.updateStatus || 'Check for Updates', () => { closeMenu(); api.checkUpdates() }, { hint: Boolean(state.updateStatus) })
   menu.append(element('div', 'menu-divider'))
   menuItem('Close Gauge', () => api.close(), { close: true })
   placeMenu(event.clientX, event.clientY)
