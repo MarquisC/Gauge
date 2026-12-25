@@ -7,7 +7,13 @@ const retained = (key, target, previous) => target && target !== key ? previous.
 
 export function scanBluetooth(api, { target = null, previous = [] } = {}) {
   const result = { devices: [], warnings: [], radio: 'Unknown' }, devices = new Map()
-  const endpoints = api.objects(5, [keys.name, keys.connected, keys.protocol, keys.container, ...powerKeys])
+  const endpoints = []
+  for (const protocol of [classicProtocol, leProtocol]) {
+    try {
+      endpoints.push(...api.objects(5, [keys.name, keys.connected, keys.protocol, keys.container, ...powerKeys],
+        { [keys.protocol]: protocol, [keys.connected]: true }))
+    } catch { result.warnings.push(`${protocol === classicProtocol ? 'Bluetooth Classic' : 'Bluetooth LE'} devices could not be read.`) }
+  }
   for (const endpoint of endpoints) {
     const p = endpoint.properties, protocol = String(p[keys.protocol] ?? '').toLowerCase()
     if (p[keys.connected] !== true || ![classicProtocol, leProtocol].includes(protocol)) continue

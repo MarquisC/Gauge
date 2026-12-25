@@ -133,9 +133,12 @@ async function showUsbReceivers() {
   if (response > 0) await requestReceiverSupport(requests[response - 1].id, requests[response - 1].name)
 }
 
-if (!app.requestSingleInstanceLock()) app.quit()
+if (!app.requestSingleInstanceLock() || process.argv.includes('--gauge-quit')) app.quit()
 else {
-  app.on('second-instance', () => { if (window && state.devices.length) { window.show(); window.focus() } })
+  app.on('second-instance', (event, argv) => {
+    if (argv.includes('--gauge-quit')) { app.quit(); return }
+    if (window && state.devices.length) { window.show(); window.focus() }
+  })
   app.whenReady().then(async () => {
     if (process.platform === 'darwin') app.dock.hide()
     adapter = await loadAdapter()

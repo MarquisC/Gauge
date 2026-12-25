@@ -55,19 +55,33 @@ export class WindowsNative {
     }
     return result
   }
-  objects(type, names) {
-    const count = [0], objects = [null]
-    const hr = this.call('cfgmgr32', 'int32_t __stdcall DevGetObjects(uint32_t, uint32_t, uint32_t, const void *, uint32_t, const void *, _Out_ uint32_t *, _Out_ void **)',
-      type, 0, names.length, this.requested(names), 0, null, count, objects)
-    if (hr < 0) throw new Error(`Windows device enumeration failed (0x${(hr >>> 0).toString(16)}).`)
+  objects(type, names, filters = {}) {
+    const count = [0], objects = [null], allocated = []
     try {
-      if (count[0] > 100000) throw new Error('Unexpected Windows device count.')
-      return Array.from({ length: count[0] }, (_, index) => {
-        const item = this.bytes(objects[0] + BigInt(index * 32), 32)
-        return { id: koffi.decode(item.readBigUInt64LE(8), 'char16_t', -1),
-          properties: this.properties(item.readBigUInt64LE(24), item.readUInt32LE(16), names) }
+      const entries = Object.entries(filters), expressions = Buffer.alloc(entries.length * 56)
+      entries.forEach(([name, value], index) => {
+        const offset = index * 56, boolean = typeof value === 'boolean'
+        const data = boolean ? Buffer.from([value ? 255 : 0]) : guidBytes(value)
+        const pointer = koffi.alloc('uint8_t', data.length)
+        allocated.push(pointer); koffi.encode(pointer, 'uint8_t', data, data.length)
+        expressions.writeUInt32LE(2, offset) // DEVPROP_OPERATOR_EQUALS; adjacent predicates are ANDed.
+        this.key(name).copy(expressions, offset + 8)
+        expressions.writeUInt32LE(boolean ? 0x11 : 0x0d, offset + 40)
+        expressions.writeUInt32LE(data.length, offset + 44)
+        expressions.writeBigUInt64LE(pointer, offset + 48)
       })
-    } finally { this.call('cfgmgr32', 'void __stdcall DevFreeObjects(uint32_t, const void *)', count[0], objects[0]) }
+      const hr = this.call('cfgmgr32', 'int32_t __stdcall DevGetObjects(uint32_t, uint32_t, uint32_t, const void *, uint32_t, const void *, _Out_ uint32_t *, _Out_ void **)',
+        type, 0, names.length, this.requested(names), entries.length, entries.length ? expressions : null, count, objects)
+      if (hr < 0) throw new Error(`Windows device enumeration failed (0x${(hr >>> 0).toString(16)}).`)
+      try {
+        if (count[0] > 100000) throw new Error('Unexpected Windows device count.')
+        return Array.from({ length: count[0] }, (_, index) => {
+          const item = this.bytes(objects[0] + BigInt(index * 32), 32)
+          return { id: koffi.decode(item.readBigUInt64LE(8), 'char16_t', -1),
+            properties: this.properties(item.readBigUInt64LE(24), item.readUInt32LE(16), names) }
+        })
+      } finally { this.call('cfgmgr32', 'void __stdcall DevFreeObjects(uint32_t, const void *)', count[0], objects[0]) }
+    } finally { allocated.forEach(pointer => koffi.free(pointer)) }
   }
   objectProperties(type, id, names) {
     const count = [0], properties = [null]

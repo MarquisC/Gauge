@@ -32,9 +32,13 @@ function Stop-GaugeAtPath {
     $processName = [IO.Path]::GetFileNameWithoutExtension($Executable)
     $processes = @(Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Executable })
     if ($processes.Count -eq 0) { return }
+    # Electron forwards this to the existing instance, including a tray-only app.
+    Start-Process -FilePath $Executable -ArgumentList '--gauge-quit' -WindowStyle Hidden | Out-Null
     foreach ($process in $processes) {
         if ($process.HasExited) { continue }
-        if (!$process.CloseMainWindow()) { throw 'Close Gauge from its menu and retry the installer.' }
+        # Also close older builds that predate the quit argument. Helper processes
+        # have no main window and exit when the application closes.
+        $process.CloseMainWindow() | Out-Null
     }
     foreach ($process in $processes) {
         if ($process.HasExited) { continue }
