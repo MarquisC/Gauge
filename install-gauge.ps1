@@ -1,6 +1,7 @@
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
     if (![Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
         throw 'Gauge Desktop currently supports x64 Windows 11.'
     }
@@ -34,7 +35,7 @@
         if ($revision -notmatch '^[a-fA-F0-9]{40}$') { throw 'Invalid Gauge source revision.' }
         $revision = $revision.ToLowerInvariant()
         Download-GaugeFile "https://codeload.github.com/MarquisC/Gauge/zip/$revision" $archive
-        Expand-Archive -LiteralPath $archive -DestinationPath $sourceFolder
+        [IO.Compression.ZipFile]::ExtractToDirectory($archive, $sourceFolder)
         $source = Join-Path $sourceFolder "Gauge-$revision"
         if (!(Test-Path -LiteralPath (Join-Path $source 'package-lock.json') -PathType Leaf)) { throw 'Gauge source archive is incomplete.' }
 
@@ -58,7 +59,7 @@
             $nodeArchive = Join-Path $work $nodeFile
             Download-GaugeFile "https://nodejs.org/dist/v$nodeVersion/$nodeFile" $nodeArchive
             if ((Get-FileHash -LiteralPath $nodeArchive -Algorithm SHA256).Hash -ne $nodeHash) { throw 'Node.js archive checksum mismatch.' }
-            Expand-Archive -LiteralPath $nodeArchive -DestinationPath $work
+            [IO.Compression.ZipFile]::ExtractToDirectory($nodeArchive, $work)
             $nodeFolder = Join-Path $work "node-v$nodeVersion-win-x64"
         }
 
