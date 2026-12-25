@@ -57,6 +57,7 @@ test('sprite requests use a validated repository and a user-reviewed draft', () 
   assert.equal(normalizeRepository('git@github.com:example/gauge.git'), 'https://github.com/example/gauge')
   assert.equal(normalizeRepository('https://token@github.com/example/gauge'), null)
   assert.match(spriteDraft('Beats Pill & speaker', 'https://github.com/example/gauge').url, /Beats%20Pill%20%26%20speaker/)
+  assert.match(spriteDraft('Beats Pill').url, /^https:\/\/github\.com\/MarquisC\/Gauge\/issues\/new\?template=sprite-request\.md&title=/)
   assert.equal(spriteDraft('Beats Pill', null).url, null)
 })
 

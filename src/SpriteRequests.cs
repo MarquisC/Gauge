@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Gauge {
     internal static class SpriteRequests {
-        static readonly string repository = ReadRepository();
+        static readonly string repository = ReadRepository() ?? "https://github.com/MarquisC/Gauge";
 
         static string ReadRepository() {
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("GaugeRepository.txt")) {

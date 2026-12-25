@@ -174,7 +174,7 @@ function openSubmenu(type) {
   if (type === 'help') for (const note of ['Drag to Reorder Cards', 'Shift-Drag to Move the Whole Grid', 'Click + to Request Artwork']) menuItem(note, null, { hint: true })
   placeMenu(x, y)
 }
-function openSpriteMenu(event, id) { menu.replaceChildren(); menuItem('Copy Sprite Request', () => { api.copy(id); closeMenu() }); menuItem('Public Repository Pending', null, { hint: true }); placeMenu(event.clientX, event.clientY) }
+function openSpriteMenu(event, id) { menu.replaceChildren(); menuItem('Copy Sprite Request', () => { api.copy(id); closeMenu() }); menuItem('Could Not Open Repository', null, { hint: true }); placeMenu(event.clientX, event.clientY) }
 document.addEventListener('contextmenu', openMenu)
 document.addEventListener('pointerdown', event => { if (activeMenu && !menu.contains(event.target)) closeMenu() })
 document.addEventListener('keydown', event => { if (event.key === 'Escape') { if (activeMenu) closeMenu(); else api.close() } if (event.key === 'F5') { event.preventDefault(); api.refresh(null) } })

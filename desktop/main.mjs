@@ -2,12 +2,11 @@ import { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, clipboard, nati
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { loadAdapter } from './adapters/index.mjs'
 import { initialState, mergeScan, moveCard, gridSize } from './model.mjs'
 import { artworkFor } from './catalog.mjs'
-import { normalizeRepository, spriteDraft } from './sprite-request.mjs'
+import { normalizeRepository, publicRepository, spriteDraft } from './sprite-request.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
 app.setName('Gauge Desktop')
@@ -24,9 +23,7 @@ let repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL)
 if (!repository) {
   try { repository = normalizeRepository(JSON.parse(readFileSync(join(root, 'repository.json'), 'utf8')).url) } catch {}
 }
-if (!repository) {
-  try { repository = normalizeRepository(execFileSync('git', ['config', '--get', 'remote.origin.url'], { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })) } catch {}
-}
+repository ??= publicRepository
 
 function save() {
   try {
@@ -150,7 +147,10 @@ ipcMain.handle('gauge:sprite', async (event, id) => {
   const device = byId(id)
   if (!device || artworkFor(device.name).sprite >= 0) return null
   const draft = spriteDraft(device.name, repository)
-  if (draft.url) { await shell.openExternal(draft.url); return { opened: true } }
+  if (draft.url) {
+    try { await shell.openExternal(draft.url); return { opened: true } }
+    catch (error) { console.warn('Could not open the sprite request:', error.message) }
+  }
   return { opened: false }
 })
 ipcMain.handle('gauge:copy', (event, id) => {

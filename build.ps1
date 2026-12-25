@@ -14,18 +14,11 @@ $options = @(
 )
 if (!(Test-Path build)) { New-Item -ItemType Directory build | Out-Null }
 # The issue draft is opened only by a user action in the application.
-if ([string]::IsNullOrWhiteSpace($RepositoryUrl)) {
-    $gitCommand = Get-Command git -ErrorAction SilentlyContinue
-    if ($gitCommand) {
-        $origin = & git config --get remote.origin.url 2>$null
-        if ($LASTEXITCODE -eq 0) { $RepositoryUrl = $origin }
-    }
-}
-$publicRepository = ''
+$publicRepository = 'https://github.com/MarquisC/Gauge'
 if ($RepositoryUrl -match '^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?$') {
     $publicRepository = 'https://github.com/' + $Matches[1]
 } elseif (![string]::IsNullOrWhiteSpace($RepositoryUrl)) {
-    Write-Warning 'Repository URL is not a supported GitHub URL. Sprite requests will be available as local drafts.'
+    Write-Warning 'Repository URL is not a supported GitHub URL. Using the public Gauge repository.'
 }
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'build\GaugeRepository.txt'), $publicRepository)
 & .\tools\icon.ps1

@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { execFileSync, spawnSync } from 'node:child_process'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { normalizeRepository } from './sprite-request.mjs'
+import { normalizeRepository, publicRepository } from './sprite-request.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
 export const appName = 'Gauge Desktop'
@@ -53,10 +53,7 @@ export async function packageDesktop() {
       mkdirSync(join(stage, 'build'))
       cpSync(join(build, 'Gauge.Bluetooth.exe'), join(stage, 'build', 'Gauge.Bluetooth.exe'))
     }
-    let repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL)
-    if (!repository) {
-      try { repository = normalizeRepository(execFileSync('git', ['config', '--get', 'remote.origin.url'], { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })) } catch {}
-    }
+    const repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL) ?? publicRepository
     writeFileSync(join(stage, 'repository.json'), JSON.stringify({ url: repository }))
     writeFileSync(join(stage, 'gauge-install.json'), JSON.stringify({ product: productId, version }))
     writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'gauge-desktop', productName: appName, version, main: 'desktop/main.mjs', author: 'Transductive', license: 'MIT' }, null, 2))
