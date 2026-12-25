@@ -21,6 +21,6 @@ From a checkout, use `bash install-desktop.sh` or the npm commands above. Intel 
 
 ## Uninstall and upgrades
 
-Re-running an installer updates the existing Gauge Desktop installation. Uninstall using the README command, Windows Installed Apps, `uninstall-desktop.cmd` or `bash uninstall-desktop.sh` from source, or by removing the macOS application bundle. Preferences and recent device state are retained if you reinstall.
+Use **Check for Updates** from Gauge's right-click menu to check for a newer source revision and install it. Re-running an installer also updates the existing installation. Uninstall using the README command, Windows Installed Apps, `uninstall-desktop.cmd` or `bash uninstall-desktop.sh` from source, or by removing the macOS application bundle. Preferences and recent device state are retained if you reinstall.
 
 Advanced source installs can pass `--install-dir`, `--no-launch`, and `--no-registration` to `npm run desktop:install --`. The remote installer accepts the equivalent optional environment variables `GAUGE_INSTALL_DIR`, `GAUGE_NO_LAUNCH=1`, and `GAUGE_NO_REGISTRATION=1`.

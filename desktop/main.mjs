@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, clipboard, nativeImage } from 'electron'
+import { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, clipboard, nativeImage, dialog } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,6 +7,7 @@ import { loadAdapter } from './adapters/index.mjs'
 import { initialState, mergeScan, moveCard, gridSize } from './model.mjs'
 import { artworkFor } from './catalog.mjs'
 import { normalizeRepository, publicRepository, spriteDraft } from './sprite-request.mjs'
+import { latestRevision, updateAvailable, startUpdate } from './updates.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
 app.setName('Gauge Desktop')
@@ -17,6 +18,7 @@ const stateFile = join(dataDir, 'state.json')
 let state
 try { state = initialState(JSON.parse(readFileSync(stateFile, 'utf8'))) } catch { state = initialState() }
 let window, tray, adapter, refreshTimer, scanning = false, busyKey = null, popupOpen = false, warning = ''
+let updateStatus = ''
 const publicId = key => createHash('sha256').update(key).digest('hex').slice(0, 32)
 const byId = id => state.devices.find(device => publicId(device.key) === id)
 let repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL)
@@ -53,7 +55,7 @@ function fit() {
 
 function publicState() {
   const { columns, width, height } = layout()
-  return { columns, preferredColumns: state.columns, width, height, target: state.target, scanning, busyId: busyKey ? publicId(busyKey) : null, warning,
+  return { columns, preferredColumns: state.columns, width, height, target: state.target, scanning, busyId: busyKey ? publicId(busyKey) : null, warning, updateStatus,
     devices: state.devices.map(device => ({ id: publicId(device.key), name: device.name, level: device.level, connected: device.connected,
       refreshedAt: device.refreshedAt, lastSeenAt: device.lastSeenAt })) }
 }
@@ -80,6 +82,34 @@ async function refresh(id = null) {
   }
 }
 
+async function checkForUpdates() {
+  if (updateStatus) return
+  updateStatus = 'Checking for Updates…'; publish()
+  const message = (type, text, detail = '') => dialog.showMessageBox({ type, message: text, detail, buttons: ['OK'] })
+  let installing = false
+  try {
+    if (!app.isPackaged) { await message('info', 'Gauge is running from a source checkout.'); return }
+    const record = JSON.parse(readFileSync(join(root, 'gauge-install.json'), 'utf8'))
+    if (record.product !== 'com.transductive.gauge.desktop') throw new Error('Unrecognized Gauge installation.')
+    const revision = await latestRevision()
+    if (!updateAvailable(record.revision, revision)) { await message('info', 'Gauge Is Up to Date'); return }
+    const { response } = await dialog.showMessageBox({ type: 'info', message: 'A Gauge Update Is Available',
+      detail: 'Install the latest source from GitHub. Gauge will restart automatically and retain your preferences.',
+      buttons: ['Install Update', 'Later'], defaultId: 0, cancelId: 1 })
+    if (response !== 0) return
+    updateStatus = 'Installing Update…'; publish()
+    const { child, logPath } = await startUpdate(revision, { dataDir, executable: process.execPath, registered: record.registered !== false })
+    installing = true
+    const failed = async error => {
+      updateStatus = ''; publish()
+      await message('error', 'Gauge Update Failed', `${error}\n\nLog: ${logPath}`)
+    }
+    child.once('error', error => failed(error.message))
+    child.once('exit', code => { if (code !== 0) failed(`Installer exited with code ${code}.`); else { updateStatus = ''; publish() } })
+  } catch (error) { await message('error', 'Could Not Check for Updates', error.message) }
+  finally { if (!installing) { updateStatus = ''; publish() } }
+}
+
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => { if (window && state.devices.length) { window.show(); window.focus() } })
@@ -98,6 +128,7 @@ else {
     tray = new Tray(icon)
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Refresh All', click: () => refresh() },
+      { label: 'Check for Updates', click: checkForUpdates },
       { label: 'Show Gauge', click: () => { fit(); if (state.devices.length) window.focus() } },
       { type: 'separator' }, { label: 'Close Gauge', click: () => app.quit() },
     ]))
@@ -112,6 +143,7 @@ else {
 function fromWindow(event) { return window && !window.isDestroyed() && event.sender === window.webContents }
 ipcMain.handle('gauge:get', event => fromWindow(event) ? publicState() : null)
 ipcMain.handle('gauge:refresh', (event, id) => { if (fromWindow(event)) return refresh(typeof id === 'string' ? id : null) })
+ipcMain.handle('gauge:check-updates', event => { if (fromWindow(event)) return checkForUpdates() })
 ipcMain.handle('gauge:reorder', (event, from, to) => {
   if (!fromWindow(event)) return
   const a = byId(from), b = byId(to)

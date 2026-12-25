@@ -27,6 +27,8 @@ try {
     New-Item -ItemType Directory -Path (Split-Path -Parent $root) -Force | Out-Null
     Copy-Item -LiteralPath $package -Destination $stage -Recurse
     if (!(Get-DesktopInstallRecord $stage)) { throw 'Could not stage the Gauge Desktop package.' }
+    $record | Add-Member -NotePropertyName registered -NotePropertyValue (!$NoRegistration) -Force
+    [IO.File]::WriteAllText((Join-Path $stage 'resources\app\gauge-install.json'), ($record | ConvertTo-Json -Compress))
     $toolsFolder = Join-Path $stage 'tools'
     New-Item -ItemType Directory -Path $toolsFolder -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall-windows.ps1') -Destination (Join-Path $stage 'uninstall.ps1')

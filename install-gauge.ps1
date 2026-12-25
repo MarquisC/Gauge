@@ -12,6 +12,7 @@
     $work = Join-Path $tempRoot ('Gauge-bootstrap-' + [Guid]::NewGuid().ToString('N'))
     $previousPath = $env:Path
     $previousRepo = $env:GAUGE_REPOSITORY_URL
+    $previousRevision = $env:GAUGE_SOURCE_REVISION
     $locationChanged = $false
 
     function Download-GaugeFile([string]$Url, [string]$Path) {
@@ -24,9 +25,16 @@
         Write-Host 'Downloading Gauge source...'
         $archive = Join-Path $work 'gauge.zip'
         $sourceFolder = Join-Path $work 'source'
-        Download-GaugeFile 'https://codeload.github.com/MarquisC/Gauge/zip/refs/heads/main' $archive
+        $revision = $env:GAUGE_SOURCE_REVISION
+        if (!$revision) {
+            $revision = & curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 2 -H 'Accept: application/vnd.github.sha' -H 'User-Agent: Gauge-Desktop' 'https://api.github.com/repos/MarquisC/Gauge/commits/main'
+            if ($LASTEXITCODE -ne 0) { throw 'Could not check the current Gauge revision.' }
+        }
+        if ($revision -notmatch '^[a-fA-F0-9]{40}$') { throw 'Invalid Gauge source revision.' }
+        $revision = $revision.ToLowerInvariant()
+        Download-GaugeFile "https://codeload.github.com/MarquisC/Gauge/zip/$revision" $archive
         Expand-Archive -LiteralPath $archive -DestinationPath $sourceFolder
-        $source = Join-Path $sourceFolder 'Gauge-main'
+        $source = Join-Path $sourceFolder "Gauge-$revision"
         if (!(Test-Path -LiteralPath (Join-Path $source 'package-lock.json') -PathType Leaf)) { throw 'Gauge source archive is incomplete.' }
 
         $nodeFolder = $null
@@ -55,6 +63,7 @@
 
         $env:Path = "$nodeFolder;$previousPath"
         $env:GAUGE_REPOSITORY_URL = $repository
+        $env:GAUGE_SOURCE_REVISION = $revision
         $npm = Join-Path $nodeFolder 'npm.cmd'
         Push-Location -LiteralPath $source
         $locationChanged = $true
@@ -71,6 +80,7 @@
         if ($locationChanged) { Pop-Location }
         $env:Path = $previousPath
         $env:GAUGE_REPOSITORY_URL = $previousRepo
+        $env:GAUGE_SOURCE_REVISION = $previousRevision
         if (Test-Path -LiteralPath $work -PathType Container) {
             $resolved = (Resolve-Path -LiteralPath $work).Path
             if ($resolved -eq [IO.Path]::GetFullPath($work) -and (Split-Path -Parent $resolved) -eq $tempRoot -and

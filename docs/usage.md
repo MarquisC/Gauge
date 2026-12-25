@@ -2,7 +2,8 @@
 
 - Drag a card to reorder it. Hold Shift while dragging to move the whole group.
 - Click a card's refresh icon to check that device. Automatic refresh runs every 30 seconds.
-- Right-click a card for Layout, Refresh Target, Help, and Close Gauge.
+- Right-click a card for Layout, Refresh Target, Check for Updates, Help, and Close Gauge.
+- **Check for Updates** compares your installed source revision with GitHub, offers to install new changes, and restarts Gauge with your preferences intact. It is also available from the tray menu.
 - Refresh icons turn yellow at 75% of the selected freshness target and red at the target. The default target is one hour.
 - Sleeping and disconnected devices stay visible with an Offline badge and their last known reading for 24 hours after they were last detected, including across app restarts.
 - **Not Reported** means the operating system or device did not provide a percentage. Known wall-powered devices show **AC Powered**.

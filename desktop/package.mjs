@@ -42,7 +42,7 @@ export async function packageDesktop() {
   const stage = join(temporary, 'app')
   mkdirSync(join(stage, 'desktop', 'adapters'), { recursive: true })
   try {
-    for (const file of ['main.mjs', 'preload.cjs', 'catalog.mjs', 'model.mjs', 'sprite-request.mjs']) {
+    for (const file of ['main.mjs', 'preload.cjs', 'catalog.mjs', 'model.mjs', 'sprite-request.mjs', 'updates.mjs']) {
       cpSync(join(here, file), join(stage, 'desktop', file))
     }
     for (const file of ['index.mjs', 'windows.mjs', 'macos.mjs']) cpSync(join(here, 'adapters', file), join(stage, 'desktop', 'adapters', file))
@@ -55,7 +55,11 @@ export async function packageDesktop() {
     }
     const repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL) ?? publicRepository
     writeFileSync(join(stage, 'repository.json'), JSON.stringify({ url: repository }))
-    writeFileSync(join(stage, 'gauge-install.json'), JSON.stringify({ product: productId, version }))
+    let revision = process.env.GAUGE_SOURCE_REVISION
+    if (!revision) {
+      try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch {}
+    }
+    writeFileSync(join(stage, 'gauge-install.json'), JSON.stringify({ product: productId, version, revision: /^[a-f0-9]{40}$/i.test(revision ?? '') ? revision.toLowerCase() : null }))
     writeFileSync(join(stage, 'package.json'), JSON.stringify({ name: 'gauge-desktop', productName: appName, version, main: 'desktop/main.mjs', author: 'Transductive', license: 'MIT' }, null, 2))
     cpSync(join(root, 'LICENSE'), join(stage, 'LICENSE'))
     const icon = process.platform === 'win32' ? join(build, 'Gauge.ico') : macIcon(temporary)

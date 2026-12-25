@@ -19,8 +19,14 @@ main() {
   work="$(mktemp -d "$temp_base/Gauge-bootstrap.XXXXXXXX")"
   trap 'case "$work" in "$temp_base"/Gauge-bootstrap.*) rm -rf -- "$work" ;; esac' EXIT
   echo 'Downloading Gauge source (macOS experimental)...'
+  local revision="${GAUGE_SOURCE_REVISION:-}"
+  if [[ -z "$revision" ]]; then
+    revision="$(curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 -H 'Accept: application/vnd.github.sha' -H 'User-Agent: Gauge-Desktop' https://api.github.com/repos/MarquisC/Gauge/commits/main)"
+  fi
+  if [[ ! "$revision" =~ ^[a-fA-F0-9]{40}$ ]]; then echo 'Invalid Gauge source revision.' >&2; return 1; fi
+  revision="$(printf '%s' "$revision" | tr '[:upper:]' '[:lower:]')"
   curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 \
-    https://codeload.github.com/MarquisC/Gauge/tar.gz/refs/heads/main -o "$work/gauge.tar.gz"
+    "https://codeload.github.com/MarquisC/Gauge/tar.gz/$revision" -o "$work/gauge.tar.gz"
   mkdir "$work/source"
   tar -xzf "$work/gauge.tar.gz" -C "$work/source" --strip-components=1
   test -f "$work/source/package-lock.json"
@@ -47,6 +53,7 @@ main() {
 
   export PATH="$node_folder:$PATH"
   export GAUGE_REPOSITORY_URL='https://github.com/MarquisC/Gauge'
+  export GAUGE_SOURCE_REVISION="$revision"
   cd "$work/source"
   echo 'Installing locked build dependencies...'
   "$node_folder/npm" ci --no-audit --no-fund
