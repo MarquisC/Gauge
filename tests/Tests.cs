@@ -40,8 +40,9 @@ namespace Gauge {
             Check(DeviceCatalog.Find("Keychron K3").sprite == 0, "keyboard sprite");
             Check(DeviceCatalog.Find("SoundSticks Wireless").mainsPowered, "mains speaker");
             Check(DeviceCatalog.Find("Keychron K3 HE").sprite == -1, "unknown model fallback");
+            Check(DeviceCatalog.Find("Beats Pill").sprite == 3 && !DeviceCatalog.Find("beats-pill").mainsPowered, "Beats Pill battery-powered sprite");
             using (var atlas = new SpriteAtlas()) {
-                Check(atlas.HasSprite(0) && atlas.HasSprite(1) && atlas.HasSprite(2), "three embedded sprites");
+                Check(atlas.HasSprite(0) && atlas.HasSprite(1) && atlas.HasSprite(2) && atlas.HasSprite(3), "four embedded sprites");
                 Check(!atlas.HasSprite(-1), "generic fallback");
             }
 

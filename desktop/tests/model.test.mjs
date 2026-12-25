@@ -12,7 +12,9 @@ const reading = (key, name, level, time = now) => ({ key, name, level, source: '
 test('shared skin maps familiar device aliases and missing artwork consistently', () => {
   assert.equal(artworkFor('ANTICATER_MINI').name, 'Anticater VK-01')
   assert.equal(artworkFor('ANTICATER VK01').sprite, 1)
-  assert.equal(artworkFor('Beats Pill').sprite, -1)
+  assert.equal(artworkFor('Beats Pill').sprite, 3)
+  assert.equal(artworkFor('beats-pill').mainsPowered, false)
+  assert.equal(artworkFor('Unknown Bluetooth Speaker').sprite, -1)
   assert.equal(batteryText(reading('a', 'Beats Pill', 0)), '0%')
   assert.equal(batteryText(reading('b', 'SoundSticks Wireless', null)), 'AC Powered')
   assert.equal(batteryText(reading('c', 'Keychron K3', null)), 'Not Reported')

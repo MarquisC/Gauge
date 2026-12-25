@@ -24,14 +24,16 @@ namespace Gauge {
     }
 
     internal static class DeviceCatalog {
-        // Sprite numbers index the three columns of the embedded transparent atlas.
+        // Sprite numbers index the square cells of the embedded transparent atlas.
         static readonly DeviceArtwork[] Entries = {
             new DeviceArtwork("Keychron K3", "Mechanical keyboard", 0, false, "Press Fn + B on the keyboard to check its approximate charge.",
                 "https://www.keychron.com/products/keychron-k3-wireless-mechanical-keyboard", "Keychron K3", "Keychron K3 V2"),
             new DeviceArtwork("Anticater VK-01", "Volume controller", 1, false, "Bluetooth name: ANTICATER_MINI",
                 "https://anticater.com/products/anticater-vk-01-desktop-volume-control-knob", "ANTICATER_MINI", "ANTICATER_MIN", "ANTICATER VK-01"),
             new DeviceArtwork("SoundSticks Wireless", "Harman Kardon speakers", 2, true, "This speaker system runs on wall power.",
-                "https://support.harmankardon.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw1e06d9bf/pdfs/SoundSticks_Wireless_OM_EN.pdf", "SoundSticks Wireless", "Harman Kardon SoundSticks Wireless")
+                "https://support.harmankardon.com/on/demandware.static/-/Sites-masterCatalog_Harman/default/dw1e06d9bf/pdfs/SoundSticks_Wireless_OM_EN.pdf", "SoundSticks Wireless", "Harman Kardon SoundSticks Wireless"),
+            new DeviceArtwork("Beats Pill", "Portable Bluetooth speaker", 3, false, "Rechargeable portable speaker.",
+                "https://www.beatsbydre.com/speakers/beats-pill", "Beats Pill")
         };
         static readonly Dictionary<string, DeviceArtwork> ByName = Entries.SelectMany(entry => entry.aliases.Select(alias => new { alias, entry }))
             .ToDictionary(pair => Normalize(pair.alias), pair => pair.entry, StringComparer.OrdinalIgnoreCase);
@@ -49,16 +51,17 @@ namespace Gauge {
 
     internal sealed class SpriteAtlas : IDisposable {
         readonly Bitmap bitmap;
-        readonly Rectangle[] bounds = new Rectangle[3];
+        readonly Rectangle[] bounds = new Rectangle[0];
 
         internal SpriteAtlas() {
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("DeviceSprites.png")) {
                 if (stream == null) return;
                 using (var original = new Bitmap(stream)) bitmap = new Bitmap(original);
             }
+            bounds = new Rectangle[bitmap.Width / bitmap.Height];
             for (int index = 0; index < bounds.Length; index++) {
-                int left = index * bitmap.Width / bounds.Length;
-                int right = (index + 1) * bitmap.Width / bounds.Length;
+                int left = index * bitmap.Height;
+                int right = (index + 1) * bitmap.Height;
                 bounds[index] = FindBounds(Rectangle.FromLTRB(left, 0, right, bitmap.Height));
             }
         }

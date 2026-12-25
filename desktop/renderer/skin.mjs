@@ -18,8 +18,9 @@ async function prepareAtlas() {
   const surface = document.createElement('canvas'); surface.width = atlas.width; surface.height = atlas.height
   const ctx = surface.getContext('2d', { willReadFrequently: true }); ctx.drawImage(atlas, 0, 0)
   const pixels = ctx.getImageData(0, 0, atlas.width, atlas.height).data
-  atlasBounds = Array.from({ length: 3 }, (_, index) => {
-    const start = Math.floor(atlas.width * index / 3), end = Math.floor(atlas.width * (index + 1) / 3)
+  const columns = Math.floor(atlas.width / atlas.height)
+  atlasBounds = Array.from({ length: columns }, (_, index) => {
+    const start = index * atlas.height, end = (index + 1) * atlas.height
     let left = end, right = start, top = atlas.height, bottom = 0
     for (let y = 0; y < atlas.height; y += 3) for (let x = start; x < end; x += 3) if (pixels[(y * atlas.width + x) * 4 + 3] >= 45) {
       left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y)
