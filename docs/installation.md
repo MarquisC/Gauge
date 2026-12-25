@@ -13,8 +13,6 @@ npm ci
 npm run desktop:install
 ```
 
-The [v0.6.0 source-built Windows ZIP](https://github.com/MarquisC/Gauge/releases) is also available. Extract the ZIP and double-click `install.cmd`; it includes its runtime and does not require Node.js.
-
 ## macOS (experimental)
 
 The macOS script packages the shared desktop skin and the System Information Bluetooth adapter and installs an ad-hoc-signed `~/Applications/Gauge Desktop.app`. Mac installation and live Bluetooth behavior still need verification on actual Mac hardware. Battery availability varies by device and macOS version.
