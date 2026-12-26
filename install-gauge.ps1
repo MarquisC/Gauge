@@ -3,7 +3,7 @@
     $ProgressPreference = 'SilentlyContinue'
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     if (![Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
-        throw 'Gauge Desktop currently supports x64 Windows 11.'
+        throw 'Gauge currently supports x64 Windows 11.'
     }
 
     $repository = 'https://github.com/MarquisC/Gauge'

@@ -22,8 +22,8 @@ Click **+** on a card with missing artwork to open a prefilled [Device Sprite Re
 
 1. Confirm the exact model, reported Bluetooth display name, and relevant aliases from the issue. Record a public manufacturer reference. Verify whether the device is AC powered before setting that property.
 2. Generate and review the new artwork against the current atlas. Use a 724 × 724 RGBA PNG cell. Preserve the original proportions when resizing and keep the alpha channel.
-3. Append the new square cell to the right edge of `art/DeviceSprites.png` without resampling the existing cells. Each cell is 724 × 724 pixels, and both renderers derive the number of columns from the atlas width divided by its height. Keep the zero-based indices of existing sprites unchanged.
-4. Add the model, aliases, sprite index, and power classification to `desktop/catalog.mjs` and `src/DeviceCatalog.cs`. Keep the unknown-device fallback available.
-5. Add or update catalog test coverage for the new alias and sprite index. Run `npm run desktop:test` and, on Windows, `npm test`. Preview the card against light and dark desktop backgrounds, including high-DPI scaling.
+3. Append the new square cell to the right edge of `art/DeviceSprites.png` without resampling the existing cells. Each cell is 724 × 724 pixels, and the renderer derives the number of columns from the atlas width divided by its height. Keep the zero-based indices of existing sprites unchanged.
+4. Add the model, aliases, sprite index, and power classification to `desktop/catalog.mjs`. Keep the unknown-device fallback available.
+5. Add or update catalog test coverage for the new alias and sprite index. Run `npm test`. Preview the card against light and dark desktop backgrounds, including high-DPI scaling.
 
 [Return to Gauge](../README.md).

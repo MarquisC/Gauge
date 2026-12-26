@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { closeSync, openSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 
 const repository = 'MarquisC/Gauge'
 const revisionPattern = /^[a-f0-9]{40}$/i
@@ -22,8 +22,8 @@ export function updateAvailable(installed, latest) {
 
 export async function downloadInstaller(revision, platform, fetcher = fetch) {
   if (!revisionPattern.test(revision)) throw new Error('Invalid Gauge source revision.')
-  if (!['win32', 'darwin'].includes(platform)) throw new Error('Updates support Windows and macOS.')
-  const name = platform === 'win32' ? 'install-gauge.ps1' : 'install-gauge.sh'
+  if (platform !== 'win32') throw new Error('Updates require Windows.')
+  const name = 'install-gauge.ps1'
   const response = await fetcher(`https://raw.githubusercontent.com/${repository}/${revision}/${name}`, {
     redirect: 'error', signal: AbortSignal.timeout(30000),
   })
@@ -36,15 +36,15 @@ export async function startUpdate(revision, { dataDir, executable, registered = 
   const path = join(dataDir, installer.name)
   writeFileSync(path, installer.contents, { mode: 0o600 })
   const logPath = join(dataDir, 'update.log')
-  const installDir = platform === 'win32' ? dirname(executable) : resolve(dirname(executable), '..', '..')
+  const installDir = dirname(executable)
   const env = { ...process.env, GAUGE_INSTALL_DIR: installDir, GAUGE_SOURCE_REVISION: revision, GAUGE_NO_LAUNCH: '0', GAUGE_NO_REGISTRATION: registered ? '0' : '1' }
-  const command = platform === 'win32' ? join(process.env.SystemRoot || process.env.WINDIR, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : '/bin/bash'
-  const args = platform === 'win32' ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path] : [path]
+  const command = join(process.env.SystemRoot || process.env.WINDIR, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path]
   const log = openSync(logPath, 'w')
   try {
     // Windows PowerShell can exit without executing when started with DETACHED_PROCESS.
     // An unreferenced child with file-backed output can outlive the Windows app.
-    const child = spawn(command, args, { cwd: dataDir, env, detached: platform !== 'win32', windowsHide: true, stdio: ['ignore', log, log] })
+    const child = spawn(command, args, { cwd: dataDir, env, detached: false, windowsHide: true, stdio: ['ignore', log, log] })
     child.unref()
     return { child, logPath }
   } finally { closeSync(log) }

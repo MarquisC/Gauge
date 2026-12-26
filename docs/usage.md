@@ -1,6 +1,6 @@
 # Using Gauge
 
-- Drag a card to reorder it. Hold Shift while dragging to move the whole group.
+- With one card, drag it to move Gauge. With multiple cards, drag to reorder them or hold Shift while dragging to move the whole group.
 - Click a card's refresh icon to check that device. Automatic refresh runs every 30 seconds.
 - Right-click a card for Layout, Refresh Target, Check for Updates, Help, and Close Gauge.
 - **Check for Updates** compares your installed source revision with GitHub, offers to install new changes, and restarts Gauge with your preferences intact. It is also available from the tray menu.

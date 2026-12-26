@@ -13,28 +13,6 @@ function Get-GaugeInstallRoot {
     return $resolved
 }
 
-function Get-GaugeMarker {
-    param([string]$Root)
-    return (Join-Path $Root '.gauge-install.json')
-}
-
-function Test-GaugeInstall {
-    param([string]$Root)
-    $marker = Get-GaugeMarker $Root
-    if (!(Test-Path -LiteralPath $marker -PathType Leaf)) { return $false }
-    try {
-        $record = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
-        return (($record.product -eq $script:GaugeProductId) -and ($record.installRoot -eq $Root))
-    } catch { return $false }
-}
-
-function Write-GaugeMarker {
-    param([string]$Root, [string]$Version)
-    $marker = Get-GaugeMarker $Root
-    [pscustomobject]@{ product = $script:GaugeProductId; installRoot = $Root; version = $Version } |
-        ConvertTo-Json -Compress | Set-Content -LiteralPath $marker -Encoding UTF8
-}
-
 function Enter-GaugeSetupLock {
     $created = $false
     $mutex = [System.Threading.Mutex]::new($false, 'Local\Transductive.Gauge.Setup', [ref]$created)
@@ -54,37 +32,13 @@ function Stop-GaugeAtPath {
     $processName = [IO.Path]::GetFileNameWithoutExtension($Executable)
     $processes = @(Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Executable })
     if ($processes.Count -eq 0) { return }
-    if (!('GaugeSetup.NativeWindow' -as [type])) {
-        Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-using System.Text;
-namespace GaugeSetup {
-    public static class NativeWindow {
-        public delegate bool Callback(IntPtr window, IntPtr parameter);
-        [DllImport("user32.dll")] private static extern bool EnumWindows(Callback callback, IntPtr parameter);
-        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int length);
-        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
-        public static void CloseGauge(int target) {
-            EnumWindows((window, unused) => {
-                uint process;
-                GetWindowThreadProcessId(window, out process);
-                if (process == target) {
-                    var title = new StringBuilder(64);
-                    GetWindowText(window, title, title.Capacity);
-                    if (title.ToString() == "Gauge") PostMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero);
-                }
-                return true;
-            }, IntPtr.Zero);
-        }
-    }
-}
-'@
-    }
+    # Electron forwards this to the existing instance, including a tray-only app.
+    Start-Process -FilePath $Executable -ArgumentList '--gauge-quit' -WindowStyle Hidden | Out-Null
     foreach ($process in $processes) {
         if ($process.HasExited) { continue }
-        [GaugeSetup.NativeWindow]::CloseGauge($process.Id)
+        # Also close older builds that predate the quit argument. Helper processes
+        # have no main window and exit when the application closes.
+        $process.CloseMainWindow() | Out-Null
     }
     foreach ($process in $processes) {
         if ($process.HasExited) { continue }

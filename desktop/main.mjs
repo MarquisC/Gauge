@@ -9,8 +9,10 @@ import { artworkFor } from './catalog.mjs'
 import { normalizeRepository, publicRepository, spriteDraft, canRequestReceiverSupport, receiverSupportDraft } from './sprite-request.mjs'
 import { latestRevision, updateAvailable, startUpdate } from './updates.mjs'
 
+if (process.platform !== 'win32') throw new Error('Gauge requires Windows.')
+
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
-app.setName('Gauge Desktop')
+app.setName('Gauge')
 const dataDir = process.env.GAUGE_DESKTOP_DATA_DIR || join(app.getPath('appData'), 'Transductive', 'GaugeDesktop')
 mkdirSync(dataDir, { recursive: true })
 app.setPath('userData', dataDir)
@@ -19,7 +21,7 @@ let state
 try { state = initialState(JSON.parse(readFileSync(stateFile, 'utf8'))) } catch { state = initialState() }
 let window, tray, adapter, refreshTimer, scanning = false, busyKey = null, popupOpen = false, warning = ''
 let updateStatus = ''
-let usbReceivers = process.platform === 'win32' ? [] : null
+let usbReceivers = []
 const publicId = key => createHash('sha256').update(key).digest('hex').slice(0, 32)
 const byId = id => state.devices.find(device => publicId(device.key) === id)
 let repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL)
@@ -133,11 +135,13 @@ async function showUsbReceivers() {
   if (response > 0) await requestReceiverSupport(requests[response - 1].id, requests[response - 1].name)
 }
 
-if (!app.requestSingleInstanceLock()) app.quit()
+if (!app.requestSingleInstanceLock() || process.argv.includes('--gauge-quit')) app.quit()
 else {
-  app.on('second-instance', () => { if (window && state.devices.length) { window.show(); window.focus() } })
+  app.on('second-instance', (event, argv) => {
+    if (argv.includes('--gauge-quit')) { app.quit(); return }
+    if (window && state.devices.length) { window.show(); window.focus() }
+  })
   app.whenReady().then(async () => {
-    if (process.platform === 'darwin') app.dock.hide()
     adapter = await loadAdapter()
     window = new BrowserWindow({ width: 620, height: 196, show: false, frame: false, transparent: true, skipTaskbar: true,
       hasShadow: false, resizable: false, fullscreenable: false, backgroundColor: '#00000000',
@@ -152,7 +156,7 @@ else {
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Refresh All', click: () => refresh() },
       { label: 'Check for Updates', click: checkForUpdates },
-      ...(process.platform === 'win32' ? [{ label: 'USB Receivers', click: showUsbReceivers }] : []),
+      { label: 'USB Receivers', click: showUsbReceivers },
       { label: 'Show Gauge', click: () => { fit(); if (state.devices.length) window.focus() } },
       { type: 'separator' }, { label: 'Close Gauge', click: () => app.quit() },
     ]))
