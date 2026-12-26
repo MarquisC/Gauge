@@ -90,7 +90,8 @@
             $resolved = (Resolve-Path -LiteralPath $work).Path
             if ($resolved -eq [IO.Path]::GetFullPath($work) -and (Split-Path -Parent $resolved) -eq $tempRoot -and
                 (Split-Path -Leaf $resolved).StartsWith('Gauge-bootstrap-') -and !(Get-Item -LiteralPath $resolved).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
-                Remove-Item -LiteralPath $resolved -Recurse -Force
+                try { Remove-Item -LiteralPath $resolved -Recurse -Force }
+                catch { Write-Warning "Could not remove the temporary Gauge build directory: $($_.Exception.Message)" }
             }
         }
     }

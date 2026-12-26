@@ -32,8 +32,45 @@ function Stop-GaugeAtPath {
     $processName = [IO.Path]::GetFileNameWithoutExtension($Executable)
     $processes = @(Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Executable })
     if ($processes.Count -eq 0) { return }
-    # Electron forwards this to the existing instance, including a tray-only app.
-    Start-Process -FilePath $Executable -ArgumentList '--gauge-quit' -WindowStyle Hidden | Out-Null
+    # The older Gauge Desktop executable does not understand --gauge-quit.
+    # Starting it would race the directory swap, so close its existing windows only.
+    if ($processName -eq 'Gauge Desktop') {
+        if (!('GaugeSetup.NativeWindow' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace GaugeSetup {
+    public static class NativeWindow {
+        public delegate bool Callback(IntPtr window, IntPtr parameter);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(Callback callback, IntPtr parameter);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder title, int length);
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wparam, IntPtr lparam);
+        public static void CloseGauge(int target) {
+            EnumWindows((window, unused) => {
+                uint process;
+                GetWindowThreadProcessId(window, out process);
+                if (process == target) {
+                    var title = new StringBuilder(64);
+                    GetWindowText(window, title, title.Capacity);
+                    if (title.ToString() == "Gauge") PostMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero);
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+    }
+}
+'@
+        }
+        foreach ($process in $processes) {
+            if (!$process.HasExited) { [GaugeSetup.NativeWindow]::CloseGauge($process.Id) }
+        }
+    } else {
+        # Modern Gauge exits on this argument, even when it is the only instance.
+        $quit = Start-Process -FilePath $Executable -ArgumentList '--gauge-quit' -WorkingDirectory (Split-Path -Parent $Executable) -WindowStyle Hidden -PassThru
+        $processes += $quit
+    }
     foreach ($process in $processes) {
         if ($process.HasExited) { continue }
         # Also close older builds that predate the quit argument. Helper processes
@@ -43,6 +80,9 @@ function Stop-GaugeAtPath {
     foreach ($process in $processes) {
         if ($process.HasExited) { continue }
         if (!$process.WaitForExit(10000)) { throw 'Gauge is still running. Close it from its right-click menu and retry.' }
+    }
+    if (Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Executable }) {
+        throw 'Gauge restarted during setup. Close it from its right-click menu and retry.'
     }
 }
 

@@ -40,15 +40,15 @@ try {
     Stop-GaugeAtPath $executable
     Stop-GaugeAtPath $legacyExecutable
     if (Test-Path -LiteralPath $root) {
-        if (Get-DesktopInstallRecord $root) { Move-Item -LiteralPath $root -Destination $backup }
+        if (Get-DesktopInstallRecord $root) { [IO.Directory]::Move($root, $backup) }
         else { Remove-EmptyGaugeFolder $root }
     }
-    try { Move-Item -LiteralPath $stage -Destination $root }
+    try { [IO.Directory]::Move($stage, $root) }
     catch {
-        if ((Test-Path -LiteralPath $backup) -and !(Test-Path -LiteralPath $root)) { Move-Item -LiteralPath $backup -Destination $root }
+        if ((Test-Path -LiteralPath $backup) -and !(Test-Path -LiteralPath $root)) { [IO.Directory]::Move($backup, $root) }
         throw
     }
-    if (Test-Path -LiteralPath $backup) { Remove-DesktopOwnedDirectory $backup }
+    if (!(Get-DesktopInstallRecord $root) -or !(Test-Path -LiteralPath $executable -PathType Leaf)) { throw 'The Gauge installation could not be verified.' }
     if (!$NoRegistration) {
         Register-GaugeApp $root $executable $record.version -Key $script:DesktopUninstallKey -DisplayName 'Gauge'
         try {
@@ -62,8 +62,15 @@ try {
     }
     Write-Host "Gauge $($record.version) installed to $root"
     if (!$NoLaunch) { Start-Process -FilePath $executable -WorkingDirectory $root -WindowStyle Normal }
+    if (Test-Path -LiteralPath $backup) {
+        try { Remove-DesktopOwnedDirectory $backup }
+        catch { Write-Warning "Gauge was updated, but the previous installation could not be removed: $($_.Exception.Message)" }
+    }
 } finally {
-    Remove-DesktopStage $stage $root
-    $mutex.ReleaseMutex()
-    $mutex.Dispose()
+    try { Remove-DesktopStage $stage $root }
+    catch { Write-Warning "Could not remove the temporary Gauge staging directory: $($_.Exception.Message)" }
+    finally {
+        $mutex.ReleaseMutex()
+        $mutex.Dispose()
+    }
 }
