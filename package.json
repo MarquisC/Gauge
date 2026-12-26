@@ -2,7 +2,7 @@
   "name": "gauge-bluetooth",
   "version": "0.6.0",
   "private": true,
-  "description": "Floating Bluetooth battery cards for Windows and macOS",
+  "description": "Floating Bluetooth battery cards for Windows",
   "license": "MIT",
   "scripts": {
     "build": "node desktop/build.mjs",
@@ -12,7 +12,6 @@
     "desktop:build": "node desktop/build.mjs",
     "desktop": "npm run desktop:build && electron desktop/main.mjs",
     "desktop:test": "node --test desktop/tests/*.test.mjs",
-    "desktop:test:mac": "electron desktop/tests/mac-interaction.mjs",
     "desktop:package": "node desktop/package.mjs",
     "desktop:install": "node desktop/setup.mjs install",
     "desktop:uninstall": "node desktop/setup.mjs uninstall",

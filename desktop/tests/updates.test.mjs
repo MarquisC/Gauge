@@ -18,15 +18,14 @@ test('checks the public main revision and distinguishes an installed update', as
   await assert.rejects(latestRevision(async () => new Response('', { status: 403 })), /HTTP 403/)
 })
 
-test('downloads only the matching platform installer at the checked commit', async () => {
-  for (const [platform, name] of [['win32', 'install-gauge.ps1'], ['darwin', 'install-gauge.sh']]) {
-    const result = await downloadInstaller(revision, platform, async (url, options) => {
-      assert.equal(url, `https://raw.githubusercontent.com/MarquisC/Gauge/${revision}/${name}`)
-      assert.equal(options.redirect, 'error')
-      return new Response('installer')
-    })
-    assert.deepEqual(result, { name, contents: 'installer' })
-  }
+test('downloads the Windows installer at the checked commit', async () => {
+  const name = 'install-gauge.ps1'
+  const result = await downloadInstaller(revision, 'win32', async (url, options) => {
+    assert.equal(url, `https://raw.githubusercontent.com/MarquisC/Gauge/${revision}/${name}`)
+    assert.equal(options.redirect, 'error')
+    return new Response('installer')
+  })
+  assert.deepEqual(result, { name, contents: 'installer' })
   await assert.rejects(downloadInstaller('../main', 'win32'), /Invalid Gauge source revision/)
-  await assert.rejects(downloadInstaller(revision, 'linux'), /support Windows and macOS/)
+  await assert.rejects(downloadInstaller(revision, 'linux'), /require Windows/)
 })

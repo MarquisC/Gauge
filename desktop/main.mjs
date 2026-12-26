@@ -9,6 +9,8 @@ import { artworkFor } from './catalog.mjs'
 import { normalizeRepository, publicRepository, spriteDraft, canRequestReceiverSupport, receiverSupportDraft } from './sprite-request.mjs'
 import { latestRevision, updateAvailable, startUpdate } from './updates.mjs'
 
+if (process.platform !== 'win32') throw new Error('Gauge requires Windows.')
+
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..')
 app.setName('Gauge')
 const dataDir = process.env.GAUGE_DESKTOP_DATA_DIR || join(app.getPath('appData'), 'Transductive', 'GaugeDesktop')
@@ -19,7 +21,7 @@ let state
 try { state = initialState(JSON.parse(readFileSync(stateFile, 'utf8'))) } catch { state = initialState() }
 let window, tray, adapter, refreshTimer, scanning = false, busyKey = null, popupOpen = false, warning = ''
 let updateStatus = ''
-let usbReceivers = process.platform === 'win32' ? [] : null
+let usbReceivers = []
 const publicId = key => createHash('sha256').update(key).digest('hex').slice(0, 32)
 const byId = id => state.devices.find(device => publicId(device.key) === id)
 let repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL)
@@ -140,10 +142,9 @@ else {
     if (window && state.devices.length) { window.show(); window.focus() }
   })
   app.whenReady().then(async () => {
-    if (process.platform === 'darwin') app.dock.hide()
     adapter = await loadAdapter()
     window = new BrowserWindow({ width: 620, height: 196, show: false, frame: false, transparent: true, skipTaskbar: true,
-      hasShadow: false, resizable: false, fullscreenable: false, backgroundColor: '#00000000', acceptFirstMouse: true,
+      hasShadow: false, resizable: false, fullscreenable: false, backgroundColor: '#00000000',
       webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } })
     window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     window.webContents.on('will-navigate', event => event.preventDefault())
@@ -155,7 +156,7 @@ else {
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Refresh All', click: () => refresh() },
       { label: 'Check for Updates', click: checkForUpdates },
-      ...(process.platform === 'win32' ? [{ label: 'USB Receivers', click: showUsbReceivers }] : []),
+      { label: 'USB Receivers', click: showUsbReceivers },
       { label: 'Show Gauge', click: () => { fit(); if (state.devices.length) window.focus() } },
       { type: 'separator' }, { label: 'Close Gauge', click: () => app.quit() },
     ]))
@@ -190,9 +191,7 @@ ipcMain.on('gauge:move', (event, dx, dy) => {
 })
 ipcMain.on('gauge:move-end', event => { if (fromWindow(event)) { fit(); save(); publish() } })
 ipcMain.on('gauge:interactive', (event, interactive) => {
-  // On macOS the transparent window can stop receiving the mousemove needed
-  // to leave click-through mode. Keep native mouse input enabled there.
-  if (fromWindow(event)) window.setIgnoreMouseEvents(process.platform === 'darwin' ? false : !interactive, { forward: true })
+  if (fromWindow(event)) window.setIgnoreMouseEvents(!interactive, { forward: true })
 })
 ipcMain.on('gauge:popup', (event, size) => {
   if (!fromWindow(event)) return

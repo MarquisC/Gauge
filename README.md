@@ -5,7 +5,6 @@ Floating glass cards for Bluetooth and supported USB wireless devices and their 
 ## Setup
 
 - Windows 11 (x64) - verified.
-- macOS (Intel and Apple Silicon) - experimental.
 - Internet access. The installer builds Gauge from source and prepares an isolated Node.js environment when needed.
 
 ## Install
@@ -16,13 +15,7 @@ Floating glass cards for Bluetooth and supported USB wireless devices and their 
 curl.exe -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/install-gauge.ps1 | powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -
 ```
 
-**macOS (Bash, experimental)**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/install-gauge.sh | bash
-```
-
-Both installers open **Gauge** automatically. Reopen it from the Windows Start menu or `~/Applications/Gauge.app` on macOS. No desktop shortcut is required or created.
+The installer opens **Gauge** automatically. Reopen it from the Windows Start menu. No desktop shortcut is required or created.
 
 ## Uninstall
 
@@ -30,12 +23,6 @@ Both installers open **Gauge** automatically. Reopen it from the Windows Start m
 
 ```powershell
 curl.exe -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/uninstall-gauge.ps1 | powershell.exe -NoProfile -ExecutionPolicy Bypass -Command -
-```
-
-**macOS**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/MarquisC/Gauge/refs/heads/main/uninstall-gauge.sh | bash
 ```
 
 ## More

@@ -42,18 +42,3 @@ jobs:
           $adapter = Join-Path $bundle 'resources/app/desktop'
           $process = Start-Process -FilePath (Join-Path $bundle 'Gauge.exe') -ArgumentList @('desktop/tests/windows-smoke.mjs', ('"{0}"' -f $adapter)) -NoNewWindow -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Packaged Windows adapter failed with exit code $($process.ExitCode)." }
-
-  macos-experimental:
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm run desktop:test
-      - run: npm run desktop:test:mac
-        timeout-minutes: 2
-      - run: npm run desktop:package

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { initialState, mergeScan, moveCard, freshness, batteryText, gridSize, GRACE_MS } from '../model.mjs'
 import { artworkFor } from '../catalog.mjs'
 import { normalizeRepository, spriteDraft, canRequestReceiverSupport, receiverSupportDraft } from '../sprite-request.mjs'
-import { parseSystemProfiler } from '../adapters/macos.mjs'
 import { loadAdapter } from '../adapters/index.mjs'
 
 const now = Date.parse('2026-01-01T12:00:00Z')
@@ -44,19 +43,6 @@ test('one-day retention, reconnection, targeted refresh, and card ordering survi
   assert.equal(state.devices.some(d => d.key === 'a'), false)
 })
 
-test('macOS adapter parses connected devices only and never invents a battery level', () => {
-  const fixture = { SPBluetoothDataType: [{ controller_properties: { controller_state: 'attrib_on' }, device_connected: [
-    { 'Magic Keyboard': { device_address: '01:02:03:04:05:06', device_batteryLevelMain: '83%' } },
-    { 'SoundSticks Wireless': { device_address: '11:12:13:14:15:16' } },
-    { 'Earbuds': { device_address: '21:22:23:24:25:26', device_batteryLevelLeft: '75%', device_batteryLevelRight: '60%' } },
-  ], device_not_connected: [{ 'Sleeping device': { device_address: '31:32:33:34:35:36', device_batteryLevelMain: '95%' } }] }] }
-  const result = parseSystemProfiler(fixture, new Date(now).toISOString())
-  assert.equal(result.radio, 'On')
-  assert.deepEqual(result.devices.map(d => d.level), [83, null, null])
-  assert.equal(result.devices.some(d => d.name === 'Sleeping device'), false)
-  assert.throws(() => parseSystemProfiler({}))
-})
-
 test('sprite requests use a validated repository and a user-reviewed draft', () => {
   assert.equal(normalizeRepository('git@github.com:example/gauge.git'), 'https://github.com/example/gauge')
   assert.equal(normalizeRepository('https://token@github.com/example/gauge'), null)
@@ -65,9 +51,8 @@ test('sprite requests use a validated repository and a user-reviewed draft', () 
   assert.equal(spriteDraft('Beats Pill', null).url, null)
 })
 
-test('adapter selection matches the host platform', async () => {
+test('adapter selection supports Windows and rejects unsupported platforms', async () => {
   assert.equal(typeof (await loadAdapter('win32')).scan, 'function')
-  assert.equal(typeof (await loadAdapter('darwin')).scan, 'function')
   await assert.rejects(loadAdapter('linux'))
 })
 
