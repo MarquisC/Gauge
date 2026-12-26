@@ -36,8 +36,11 @@
         $revision = $revision.ToLowerInvariant()
         Download-GaugeFile "https://codeload.github.com/MarquisC/Gauge/zip/$revision" $archive
         [IO.Compression.ZipFile]::ExtractToDirectory($archive, $sourceFolder)
-        $source = Join-Path $sourceFolder "Gauge-$revision"
-        if (!(Test-Path -LiteralPath (Join-Path $source 'package-lock.json') -PathType Leaf)) { throw 'Gauge source archive is incomplete.' }
+        $extracted = Join-Path $sourceFolder "Gauge-$revision"
+        if (!(Test-Path -LiteralPath (Join-Path $extracted 'package-lock.json') -PathType Leaf)) { throw 'Gauge source archive is incomplete.' }
+        # Keep npm and Electron's nested paths inside the Windows PowerShell path limit.
+        $source = Join-Path $work 'src'
+        Move-Item -LiteralPath $extracted -Destination $source
 
         $nodeFolder = $null
         $nodeCommand = Get-Command node.exe -ErrorAction SilentlyContinue

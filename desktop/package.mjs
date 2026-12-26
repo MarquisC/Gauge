@@ -40,8 +40,18 @@ export async function packageDesktop() {
     // Only ship the selected runtime binding, not build tools or other platforms.
     const binary = `@koromix/koffi-win32-${process.arch}`
     mkdirSync(join(stage, 'node_modules', '@koromix'), { recursive: true })
-    cpSync(dirname(require.resolve('koffi')), join(stage, 'node_modules', 'koffi'), { recursive: true })
-    cpSync(dirname(require.resolve(`${binary}/package.json`)), join(stage, 'node_modules', binary), { recursive: true })
+    const koffiSource = dirname(require.resolve('koffi'))
+    const koffiTarget = join(stage, 'node_modules', 'koffi')
+    for (const file of ['package.json', 'LICENSE.txt', 'index.js', 'index.cjs', 'index.d.ts', 'indirect.js', 'indirect.cjs',
+      'src/koffi/index.js', 'src/koffi/index.cjs', 'src/koffi/indirect.js', 'src/koffi/indirect.cjs', 'src/koffi/src/static.js', 'src/koffi/src/static.cjs']) {
+      const destination = join(koffiTarget, file)
+      mkdirSync(dirname(destination), { recursive: true })
+      cpSync(join(koffiSource, file), destination)
+    }
+    const bindingSource = dirname(require.resolve(`${binary}/package.json`))
+    const bindingTarget = join(stage, 'node_modules', binary)
+    mkdirSync(join(bindingTarget, 'win32_x64'), { recursive: true })
+    for (const file of ['package.json', 'index.js', 'win32_x64/koffi.node']) cpSync(join(bindingSource, file), join(bindingTarget, file))
     const repository = normalizeRepository(process.env.GAUGE_REPOSITORY_URL) ?? publicRepository
     writeFileSync(join(stage, 'repository.json'), JSON.stringify({ url: repository }))
     let revision = process.env.GAUGE_SOURCE_REVISION

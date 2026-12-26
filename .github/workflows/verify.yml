@@ -34,6 +34,19 @@ jobs:
       - run: npm run test:windows
         timeout-minutes: 2
       - run: npm run desktop:package
+      - name: Check installation from a deeply nested package
+        shell: pwsh
+        run: |
+          $bundle = Join-Path $PWD 'build/desktop-packages/Gauge-win32-x64'
+          $source = Join-Path $env:RUNNER_TEMP ('Gauge-package-' + ('x' * 170))
+          $target = Join-Path $env:RUNNER_TEMP ('Gauge-install-' + [guid]::NewGuid().ToString('N'))
+          robocopy $bundle $source /E /XJ /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+          if ($LASTEXITCODE -ge 8) { throw 'Could not stage the test package.' }
+          npm run desktop:install -- --package $source --install-dir $target --no-registration --no-launch
+          if ($LASTEXITCODE -ne 0) { throw 'Installation from a long package path failed.' }
+          if (!(Test-Path (Join-Path $target 'Gauge.exe'))) { throw 'Gauge executable missing.' }
+          npm run desktop:uninstall -- --install-dir $target --no-registration
+          if ($LASTEXITCODE -ne 0) { throw 'Test installation uninstall failed.' }
       - name: Check packaged Windows runtime
         shell: pwsh
         run: |

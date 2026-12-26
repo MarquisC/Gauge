@@ -26,7 +26,9 @@ try {
         if ($registered -and $registered -ne $root) { throw 'Uninstall the current Gauge installation before installing to a different folder.' }
     }
     New-Item -ItemType Directory -Path (Split-Path -Parent $root) -Force | Out-Null
-    Copy-Item -LiteralPath $package -Destination $stage -Recurse
+    # Robocopy handles long source paths even on Windows PowerShell 5.1.
+    & "$env:SystemRoot\System32\robocopy.exe" $package $stage /E /XJ /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
+    if ($LASTEXITCODE -ge 8) { throw "Could not copy the Gauge package (robocopy exit code $LASTEXITCODE)." }
     if (!(Get-DesktopInstallRecord $stage)) { throw 'Could not stage the Gauge package.' }
     $record | Add-Member -NotePropertyName registered -NotePropertyValue (!$NoRegistration) -Force
     [IO.File]::WriteAllText((Join-Path $stage 'resources\app\gauge-install.json'), ($record | ConvertTo-Json -Compress))
